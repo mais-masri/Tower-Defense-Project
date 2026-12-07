@@ -11,6 +11,9 @@ written strategy (and you can play it yourself):
 4. **Planner**: PPO plus look-ahead, it tries its best moves in a copy of the game
    before choosing (control by Monte-Carlo simulation)
 
+> **Disclosure:** the code in this repository was written with the help of Claude (an AI
+> assistant), with the lecturer's approval.
+
 | PPO (learned) | greedy strategy (hand written) |
 |---|---|
 | ![ppo](results/ppo_open.gif) | ![greedy](results/greedy_open.gif) |
