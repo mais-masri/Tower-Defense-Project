@@ -408,7 +408,7 @@ the training games:
 \varepsilon = \varepsilon_\text{start} + \min\left(1, \frac{\text{episode}}{\text{decay episodes}}\right)(\varepsilon_\text{end} - \varepsilon_\text{start})
 ```
 
-Code: [`approx_q.py` L27–29](https://github.com/AhmadKais/tower-defense-rl/blob/main/agents/approx_q.py#L27-L29),
+Code: [`approx_q.py` L44–46](https://github.com/AhmadKais/tower-defense-rl/blob/main/agents/approx_q.py#L44-L46),
 the same in [`dqn.py` L42–44](https://github.com/AhmadKais/tower-defense-rl/blob/main/agents/dqn.py#L42-L44);
 the 60% is set in [`agents/loading.py` L26–35](https://github.com/AhmadKais/tower-defense-rl/blob/main/agents/loading.py#L26-L35).
 In tests `greedy=True` turns the random moves off.
@@ -431,50 +431,60 @@ $\frac{1}{2}\delta^2$, with the target treated as a constant):
 w_i \leftarrow w_i + \alpha \, \delta \, f_i(s, a)
 ```
 
+Done online, one step at a time, this was unstable in our game: steps that follow each
+other are similar, and the target moves with every update. So we use the two ideas of
+DQN (Part 7 explains them): a **replay buffer** (learn from a random batch of old steps)
+and **target weights** (a copy that changes only every 500 steps). The README shows what
+each change did.
+
 ### Code
 
-- **The features** ([`all_features`, `agents/features.py` L31–57](https://github.com/AhmadKais/tower-defense-rl/blob/main/agents/features.py#L31-L57)):
+- **The features** ([`all_features`, `agents/features.py` L39–78](https://github.com/AhmadKais/tower-defense-rl/blob/main/agents/features.py#L39-L78)):
   - for a placement: `wall` or `tower` (an indicator, works like a bias per action
     type), `ready-gain` (how much more of the next wave the towers could kill, per
     gold), `shots-gain` (exposure gain per gold), `path-gain` (how many cells longer
-    the path gets), `cell-coverage` (how many towers already reach this cell);
+    the path gets), `cell-coverage` (how many towers already reach this cell),
+    `build-ready` and `build-shots` (how ready the defense is after it);
   - for "start the wave": `start`, `start-ready` (how ready the defense is now) and
-    `start-shots`.
-  - `readiness` ([L17–28](https://github.com/AhmadKais/tower-defense-rl/blob/main/agents/features.py#L17-L28))
+    `start-shots`;
+  - for both: the wave number and the lives (`build-wave`, `start-lives`, ...), with
+    separate weights for building and starting. Without these a placement had nearly the
+    same value in a good position and in a lost one.
+  - `readiness` ([L25–36](https://github.com/AhmadKais/tower-defense-rl/blob/main/agents/features.py#L25-L36))
     guesses which share of the next wave the towers can kill: each enemy gets
     shots × its delay hits, compared with its health.
-  - The comment at L7–8 is a real lesson: an earlier version had gold as a feature, and
+  - The comment about gold at the top is a real lesson: an earlier version had gold as a feature, and
     the agent learned that cheap walls are good only because they leave gold over.
     **Features can teach the wrong thing.**
-- **The update** ([`update`, `agents/approx_q.py` L64–75](https://github.com/AhmadKais/tower-defense-rl/blob/main/agents/approx_q.py#L64-L75)):
-  line by line it is the formula above. `target = r`, plus `gamma * max Q(s', a')` if
-  not done (from [`best`, L47–56](https://github.com/AhmadKais/tower-defense-rl/blob/main/agents/approx_q.py#L47-L56)),
-  `diff` is $\delta$, and each weight moves by `alpha * diff * f_i`.
+- **The update** ([`update` and `train_step`, `agents/approx_q.py` L74–101](https://github.com/AhmadKais/tower-defense-rl/blob/main/agents/approx_q.py#L74-L101)):
+  `update` stores the step, `train_step` takes a random batch. `target = r`, plus
+  `gamma * max Q_target(s', a')` if not done, `diff` is $\delta$, and the gradient is the
+  batch average of `-diff * f_i`. `adam_step` turns it into a step for each weight.
 - **Reward scaling** (`reward_scale = 0.1`): a wave can give about 30 reward; scaling
   it down keeps the Q-values and the weight updates small and stable. DQN and PPO do
   the same.
-- **The cache** ([L31–38](https://github.com/AhmadKais/tower-defense-rl/blob/main/agents/approx_q.py#L31-L38)):
+- **The cache** ([`feature_table`, L48–59](https://github.com/AhmadKais/tower-defense-rl/blob/main/agents/approx_q.py#L48-L59)):
   working out the features is slow, so it is done once per state. The key is the game
   object *and* its `version`, because two different games can have the same version
   number (that was a real bug, fixed and tested in
   [`tests/test_agents.py`](https://github.com/AhmadKais/tower-defense-rl/blob/main/tests/test_agents.py#L38-L43)).
-- The weights are a dictionary saved as JSON, so you can open
+- The weights are saved as JSON with their feature names, so you can open
   `models/experiments/approxq_open_seed0.json` and read what it learned.
 
 ### Result and why
 
-Approximate Q-learning stays below greedy (0% wins, score 22 on the open map). A
+Approximate Q-learning scores better than greedy on the open map (82 against 51, the same
+with all 3 seeds) but still never wins it. On new random maps it wins 21%. A
 **linear** model can only add up feature values; it cannot express "this wall is good
 *because* of the other walls and towers". A corridor is exactly that kind of
-interaction. The features also come from the same one-step view as greedy, so the
-model can't see more than greedy does. This is the reason to move to neural networks,
+interaction. The features also come from the same one-step view as greedy. This is the reason to move to neural networks,
 which learn their own features from the raw board.
 
 <details><summary>Questions</summary>
 
 1. Write the approximate Q-learning update and point to each part in `update()`.
    *Answer:* $w_i \leftarrow w_i + \alpha[r + \gamma \max Q(s',a') - Q(s,a)] f_i$:
-   `target` (L66–69), `diff` (L70), the loop (L71–75).
+   `target` and `diff` in `train_step`, the step on the weights in `adam_step`.
 2. Why is Q-learning off-policy?
    *Answer:* the target uses the max over the next actions (the best policy) while the
    agent acts ε-greedily.
@@ -776,7 +786,7 @@ single games are noisy.
   one training game. The comment on top explains the main difference between the
   three learners:
   - approximate Q-learning saves the features of the action **before** the step and
-    updates right after it (online, one step at a time);
+    gives them to `update`, which stores the step and trains on a random batch;
   - DQN puts the transition in its buffer (`remember`), which trains by itself;
   - PPO gets the log-probability and value from `sample`, adds them to the rollout,
     and learns when the rollout is full (L26–27). Note it can learn in the middle of a
@@ -962,7 +972,7 @@ Each tick is drawn as 3 frames so the enemies move smoothly between cells.
 
 ### The tests
 
-`python -m unittest -v` runs 36 tests. Read them as examples of how each function
+`python -m unittest -v` runs 38 tests. Read them as examples of how each function
 should behave:
 
 | file | what it checks |

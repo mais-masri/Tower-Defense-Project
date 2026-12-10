@@ -228,11 +228,16 @@ The Q-value is a weighted sum of features of the state and the action:
 Q(s, a) = \sum_i w_i \, f_i(s, a)
 ```
 
-After every step the weights move towards the Q-learning target:
+After every step the weights move towards the Q-learning target, averaged over a random
+batch of 32 old steps:
 
 ```math
-\delta = r + \gamma \max_{a'} Q(s', a') - Q(s, a), \qquad w_i \leftarrow w_i + \alpha \, \delta \, f_i(s, a)
+\delta = r + \gamma \max_{a'} Q_{\text{target}}(s', a') - Q(s, a), \qquad w_i \leftarrow w_i + \alpha \, \overline{\delta \, f_i(s, a)}
 ```
+
+The batches come from a **replay buffer** (10,000 steps) and $Q_{\text{target}}$ uses a copy
+of the weights that is updated every 500 steps, the same two ideas as in DQN. The step
+size of each weight is set by Adam.
 
 | feature | for | meaning |
 |---|---|---|
@@ -241,11 +246,28 @@ After every step the weights move towards the Q-learning target:
 | ready-gain | placements | how much more of the next wave the towers could kill, per gold |
 | path-gain | placements | how many cells longer the enemy path gets |
 | cell-coverage | placements | how many towers already reach this cell |
+| build-ready, build-shots | placements | how ready the defense is after the placement |
 | start, start-ready, start-shots | start the wave | how ready the defense is now |
+| build-wave, build-lives, start-wave, start-lives | both | the wave number and the lives left |
 
-α = 0.05, γ = 0.95, ε-greedy exploration from 1 to 0.05 (`agents/features.py`,
+α = 0.003, γ = 0.95, ε-greedy exploration from 1 to 0.05 (`agents/features.py`,
 `agents/approx_q.py`). The features are designed to describe the choice a player makes
 every move: build more, or is the defense ready?
+
+**Why the replay buffer and the state features.** Our first version updated the weights
+online, one step at a time, and described a placement only by what it *adds*. Its play
+changed completely from one test to the next late in training (scores between −36 and 49
+on the open map), so the result depended on when the training stopped. We tried these
+versions (3 seeds each, open map, 1,000 games):
+
+| version | final score of each seed |
+|---|---|
+| online updates, first features | 4 / 12 / 49 |
+| replay and target weights, first features | −11 / −11 / 4 (stable, but weak) |
+| online updates with a falling α, state features | 70 / −32 / 49 (better, not stable) |
+| **replay and target weights, state features** | **82 / 82 / 82** |
+
+Both changes are needed. The price: it learns more slowly at the start.
 
 ### The network (DQN and PPO)
 
@@ -356,13 +378,14 @@ mistake, which made it look better than it is (`agents/planner.py`; now
   deterministic, so a test there is really "does it win or not". On random maps the
   100 test games are 100 different maps.
 - Training length: 3,000 games on a fixed map, 10,000 on random maps (1,000 for
-  approximate Q-learning, which stops improving long before).
+  approximate Q-learning). One extra DQN experiment uses 30,000 games on random maps.
 - **How much a result can move by chance:** with 100 test games a win rate has a
   standard error of about 4 points (for win rates around 15 to 30%). So a difference of
   less than about 10 points between two agents is not evidence of anything, and
   we say so where it happens.
 - Everything ran on a laptop CPU, 3 trainings at a time. One DQN run on random maps
-  took about 6 hours, one PPO run about 35 minutes.
+  took about 6 hours, one PPO run about 35 minutes. The exception is the 30,000 game DQN,
+  trained on a server with an RTX 4090: 41 minutes for all 3 seeds at the same time.
 - The list of every experiment and its settings is in `experiment_list.py`, and every
   test result is in `results/evaluations.json` and `results/experiments/`.
 
@@ -380,14 +403,15 @@ python summarize.py          # the tables and the charts below
 |---|---|---|---|
 | random | 0% | −25 | 2.2 |
 | greedy | 0% | 51 | 6 |
-| approximate Q-learning | 0% ± 0 | 22 ± 24 | 5 |
+| approximate Q-learning | 0% ± 0 | 82 ± 0 | 8 |
 | DQN | 67% ± 58 | 108 ± 17 | 8 |
 | PPO | 67% ± 58 | 94 ± 37 | 7 |
 
 Both networks found a perfect defense on 2 of the 3 seeds (score 118: every enemy
 killed, no life lost). The third DQN seed survived all the waves but lost lives (89),
 and the third PPO seed got stuck at the greedy level (52). Approximate Q-learning
-stays below greedy: a weighted sum of features cannot express "build a corridor".
+beats greedy's score with every seed (82 against 51) and reaches the last wave, but
+loses there: a weighted sum of features cannot express "build a corridor".
 
 A fixed map with fixed waves is the same game every time, so a perfect score here means
 the agent found **one** perfect build and repeats it: memorizing, not adapting. That is
@@ -410,14 +434,22 @@ towers twice.
 | agent | wins on 100 new random maps | score | wins on the open map | wins on the unseen map |
 |---|---|---|---|---|
 | greedy | 14% | 69 | 0% | 0% |
-| approximate Q-learning | 0% ± 0 | 12 ± 7 | 0% | 0% |
+| approximate Q-learning | 21% ± 1 | 78 ± 1 | 0% | 0% |
 | DQN | 18% ± 11 | 51 ± 10 | 1 of 3 seeds | 1 of 3 seeds |
+| DQN, 30,000 games | 37% ± 12 | 74 ± 8 | 2 of 3 seeds | 0 of 3 seeds |
 | **PPO** | **51% ± 7** | **83 ± 3** | **all 3 seeds** | 1 of 3 seeds |
 
 This is the main result. PPO trained on random maps wins more than **3 times as often
 as greedy** on maps it has never seen, and wins the open map with every seed although
 it never trained on it. DQN learns much more slowly here (see the chart): a little
-better than greedy in wins, worse in score.
+better than greedy in wins, worse in score. Approximate Q-learning, with only 15
+weights, is at the level of DQN here and a little above greedy in score; its lead in
+wins (21% against 14%) is within the noise.
+
+**DQN needed more games.** With 3 times more training (and nothing else changed) DQN wins
+37% (24 / 46 / 41) instead of 18% (28 / 19 / 7). Two seeds improved a lot and one did not,
+so with 3 seeds the size of the gain is uncertain. It still wins less often than PPO, which
+had a third of the games, and it got worse on the unseen map (two seeds lose it early).
 
 The "unseen" map (spawn and base in opposite corners) is the hardest case: only one
 seed of each network wins it. We kept this map as it was on purpose, because changing
@@ -537,7 +569,7 @@ waves that change every game the reward is too noisy for that.
 |---|---|---|
 | PPO | 0% wins, score −12 | 100% wins, score 118 |
 | DQN | 0% wins, score −12 | 100% wins, score 118 |
-| approximate Q-learning | score −32 | score 42 |
+| approximate Q-learning | 0% wins, score −32 | 0% wins, score 82 |
 
 `tests/test_learning.py` checks this automatically on a small map.
 
@@ -549,8 +581,8 @@ waves that change every game the reward is too noisy for that.
    this best (51% wins against 14% for greedy).
 3. The results depend a lot on the seed. With one seed we could have reported anything
    from "PPO loses" to "PPO is perfect", which is why every experiment has 3.
-4. Hand made features (approximate Q-learning, the extra input layers) were less
-   useful than letting a network learn from the raw board.
+4. With good features and stable updates, a linear model with 15 weights scores better
+   than the hand written rule, but only the networks find perfect defenses.
 5. Learning and planning work best together: PPO alone wins 51% of new maps, PPO plus
    a short look-ahead with the game rules wins 79%.
 6. When the enemies change every game (hard mode), no learned agent beat the greedy
@@ -561,8 +593,8 @@ waves that change every game the reward is too noisy for that.
 7. Check what the agent is allowed to know. Our first planner secretly used the real
    future waves and looked better than it is; a unit test now guards this.
 
-**Limits:** only 3 seeds, one board size, and DQN on random maps (and everything in
-hard mode) might need much longer training than we could run on a CPU.
+**Limits:** only 3 seeds and one board size. DQN on random maps was still improving at
+30,000 games with 2 of 3 seeds, and everything in hard mode might need much longer training than we ran.
 
 ## Related work
 
@@ -583,7 +615,7 @@ What our project adds:
 
 1. **Building a maze.** Walls change the enemies' shortest path, so the worth of a
    placement depends on everything else on the board. This is why the one-step greedy
-   rule and the linear Q-learning agent fail, and the networks succeed.
+   rule and the linear Q-learning agent lose the open map, and the networks can win it.
 2. **New maps in every game.** The agents are tested on maps they never saw in
    training, and one map that was never used for training at all.
 3. **Planning with the game as a model** (control by Monte-Carlo simulation, lesson 7)
@@ -636,7 +668,7 @@ models/experiments/  the trained model of every run
 results/             charts, heat maps, gifs, and the results of every run
 ```
 
-Every Python file is at most 120 lines. To learn the code, follow
+Every Python file is at most about 120 lines. To learn the code, follow
 [STUDY_PLAN.md](STUDY_PLAN.md): the files in the order to read them, with questions
 to check yourself. [STUDY_GUIDE.md](STUDY_GUIDE.md) explains the theory behind
 every part (MDPs, BFS, Q-learning, DQN, PPO, planning) with the course lesson it
@@ -658,7 +690,7 @@ comes from, and links each idea to the lines of code that do it.
 python -m unittest -v
 ```
 
-36 tests: paths, legal placements, waves, random waves, observations, the agents,
+38 tests: paths, legal placements, waves, random waves, observations, the agents,
 the action scores, the planner (it must not change the real game, and it must not know
 the future random waves), and a test that approximate Q-learning really improves with
 training.
