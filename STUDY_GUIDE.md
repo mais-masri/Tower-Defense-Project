@@ -317,7 +317,7 @@ adds them, so the observation has 17 channels.
 
 ### Theory
 
-A **baseline** is a simple agent we compare with. Without one, "PPO wins 51%" means
+A **baseline** is a simple agent we compare with. Without one, "PPO wins 80%" means
 nothing. The random agent shows the floor. The greedy agent is a **hand written
 heuristic** that a person could think of: it shows whether learning finds something a
 simple rule doesn't. It is **greedy** because it looks only one move ahead and takes
@@ -647,7 +647,7 @@ And one improvement:
 
 DQN found a perfect defense on the open map with 2 of 3 seeds, and on the unseen map
 (trained there) with all 3. On random maps it learned much more slowly than PPO (18%
-wins against 51%). Without double DQN it did *better* on the open map: here the
+wins against 51% after 10,000 games, 37% against 80% after 30,000). Without double DQN it did *better* on the open map: here the
 overestimation seems small.
 
 <details><summary>Questions</summary>
@@ -777,7 +777,7 @@ sample-efficient in principle, and PPO more stable.
 ### Results
 
 PPO is the best of the model-free agents on random maps: **51% wins on new maps
-against 14% for greedy**, and it wins the open map (never seen in training) with all 3
+after 10,000 games and 80% after 30,000, against 14% for greedy**, and it wins the open map (never seen in training) with all 3
 seeds. On the unseen map, trained there, it found nothing (0%) where DQN found the
 perfect build: probably PPO became certain too early and stopped exploring, while DQN
 keeps 5% random moves and its buffer keeps rare good games.
@@ -921,14 +921,17 @@ On random maps with fixed waves (average of 3 seeds, 100 new maps each):
 | PPO | 51% | 53 / 56 / 43 | 83 |
 | planner, 3 candidates | 79% | 87 / 78 / 71 | 103 |
 | planner, 5 candidates | 85% | 96 / 83 / 76 | 107 |
-| **planner, 10 candidates** | **89%** | 98 / 85 / 83 | 109 |
+| planner, 10 candidates | 89% | 98 / 85 / 83 | 109 |
+| PPO, 30,000 games | 80% | 86 / 81 / 74 | 99 |
+| **planner, 10 candidates, on PPO with 30,000 games** | **99%** | 100 / 99 / 98 | 115 |
 
 More candidates help because a better move is sometimes outside PPO's first 3. Each
 extra candidate helps less than the one before, and 10 candidates take about 3 times as long as 3. The settings
 were compared on the same 100 maps, so we tested them once more on 100 other maps
 (`--test-seed 2000`): greedy 12%, PPO 49%, planner 81% / 88% / **94%** with 3 / 5 / 10
-candidates. The order is the same, so the result is not luck with the first maps. The main
-result stays 89%: choosing the higher number afterwards would be cherry-picking.
+candidates. The order is the same, so the result is not luck with the first maps. The
+planner on the longer PPO wins 99% on both sets (it loses 5 of 600 games) and wins the unseen
+map with all 3 seeds. A better policy suggests better moves and plays better rollouts.
 
 **The planner on Q-learning** (`--base approxq`, 10 candidates, no extra training):
 
@@ -952,16 +955,16 @@ the look-ahead can only fix so much when the policy it builds on is weak.
    *Answer:* the best move can be one PPO ranks 4th to 10th, and the simulation finds it.
    But every extra candidate costs one more simulated game per move, and moves PPO ranks
    low are rarely good, so the gain shrinks while the time grows.
-4. How do you know that 89% is not just luck with the test maps?
+4. How do you know that 99% is not just luck with the test maps?
    *Answer:* the settings were chosen on one set of 100 maps and then tested once on 100
-   other maps. The order of the agents was the same, and the planner with 10 candidates won
-   94% there.
+   other maps. The order of the agents was the same. The planner on the longer PPO won 99%
+   on both sets, with all 3 seeds between 98% and 100%.
 5. Why does the planner help linear Q-learning so much (21% to 71%)? Does this show that
    Q-learning is better than PPO?
    *Answer:* with only 15 weights its first choice is often wrong, but a good move seems to be
    among its first 10, and the simulation finds it (we did not test this explanation on its
    own). It is not better than PPO: the planner uses the real rules of the game and PPO alone
-   does not. With the same planner, PPO wins 89%.
+   does not. PPO alone wins 80% with 30,000 games, and 99% with the planner.
 6. What was the leak and how was it fixed?
    *Answer:* the copies used the real future waves. Now the waves after the next one are
    drawn again at random, and a test checks it.
@@ -1084,9 +1087,9 @@ should behave:
 The game is an MDP with 217 masked actions and a delayed reward. Greedy looks one move
 ahead and can't plan a corridor. Approximate Q-learning is linear and can't either. DQN
 and PPO use a convolutional network over the whole board and find perfect defenses on a
-fixed map. PPO trained on random maps carries its strategy to new maps (51% against
+fixed map. PPO trained on random maps carries its strategy to new maps (80% against
 14%). Planning with the game as a model (control by Monte-Carlo simulation, lecture 8)
-raises that to 79% when it tries 3 moves, and to 89% with 10, and it lifts linear Q-learning
+raises that to 99% when it tries 10 moves, and it lifts linear Q-learning
 from 21% to 71%. When the enemies change every game, no learned agent beat greedy,
 not even with a preview of all the waves to come: the reward gets too noisy for our
 training budget, and we report that as a negative result.

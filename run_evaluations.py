@@ -46,6 +46,14 @@ def evaluation_list():
                 name += "_candidates" + candidates
             tests[name + " (test seed 2000)"] = [
                 "--agent", "planner", "--model", model, "--candidates", candidates] + new_maps
+        # the PPO with 3 times more training, alone on the other maps and with the planner
+        model = M + "ppo_random_long_seed" + s + ".pt"
+        tests["ppo_random_long_seed" + s + " (test seed 2000)"] = [
+            "--agent", "ppo", "--model", model] + new_maps
+        name = "planner_ppo_random_long_seed" + s + "_candidates10"
+        planner = ["--agent", "planner", "--model", model, "--candidates", "10"]
+        tests[name] = planner + ["--maps", "open", "unseen", "random"]
+        tests[name + " (test seed 2000)"] = planner + new_maps
         # the planner on approximate Q-learning instead of PPO, on both sets of maps
         name = "planner_approxq_random_seed" + s + "_candidates10"
         planner = ["--agent", "planner", "--base", "approxq", "--candidates", "10",

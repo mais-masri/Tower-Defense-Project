@@ -18,7 +18,8 @@ written strategy (and you can play it yourself):
 
 *The same random map, never seen in training. Left: the greedy strategy loses in wave 8.
 Right: the planner builds one long corridor and wins without losing a life. On 100 random
-maps greedy wins 14% and the planner 89% (this is the first of them that greedy loses).*
+maps greedy wins 14% and our best planner 99%. This is the first of them that greedy loses;
+the planner here still uses the PPO trained on 10,000 games.*
 
 | PPO (learned) | greedy strategy (hand written) |
 |---|---|
@@ -34,14 +35,15 @@ The question behind the project: **can RL learn to adapt, or does it only memori
 | setting | greedy (hand written) | best learned agent |
 |---|---|---|
 | one fixed map, fixed waves | 0% wins | DQN and PPO: 100% on 2 of 3 seeds (a memorized perfect build) |
-| a new random map every game | 14% | PPO: **51%**, planner on Q-learning: **71%**, planner on PPO: **89%** |
+| a new random map every game | 14% | PPO: **80%**, planner on Q-learning: **71%**, planner on PPO: **99%** |
 | hard mode: new map *and* new enemies every game | 14% | none beat it: planner on PPO 10% |
 
 - With fixed waves the networks find perfect defenses that the hand written rule
   never finds, and PPO trained on random maps carries its strategy to new maps.
-- Looking ahead with the rules of the game (the planner) on top of PPO raises the
-  win rate on new maps from 51% to 79% when it tries 3 moves, and to 89% when it
-  tries 10. On 100 other maps, tested once at the end, it won 94%.
+- Training PPO on 30,000 games instead of 10,000 raises its wins on new maps from 51% to 80%.
+- Looking ahead with the rules of the game (the planner) on top of PPO raises the win rate
+  on the same maps from 51% to 89% with the shorter PPO, and from 80% to **99%** with the
+  longer one. On 100 other maps the best planner also wins 99%.
 - The same look-ahead lifts our simplest learner, linear Q-learning with 15 weights, from
   21% to 71%, without any extra training.
 - When the enemies change every game, no learned agent beat the simple rule, not even
@@ -413,14 +415,15 @@ mistake, which made it look better than it is (`agents/planner.py`; now
   deterministic, so a test there is really "does it win or not". On random maps the
   100 test games are 100 different maps.
 - Training length: 3,000 games on a fixed map, 10,000 on random maps (1,000 for
-  approximate Q-learning). One extra DQN experiment uses 30,000 games on random maps.
+  approximate Q-learning). DQN and PPO were also trained on 30,000 random maps.
 - **How much a result can move by chance:** with 100 test games a win rate has a
   standard error of about 4 points (for win rates around 15 to 30%). So a difference of
   less than about 10 points between two agents is not evidence of anything, and
   we say so where it happens.
 - Everything ran on a laptop CPU, 3 trainings at a time. One DQN run on random maps
-  took about 6 hours, one PPO run about 35 minutes. The exception is the 30,000 game DQN,
-  trained on a server with an RTX 4090: 41 minutes for all 3 seeds at the same time.
+  took about 6 hours, one PPO run about 35 minutes. The exceptions are the 30,000 game runs,
+  trained on a server with an RTX 4090: 41 minutes for DQN and 22 minutes for PPO, with all
+  3 seeds at the same time.
 - The list of every experiment and its settings is in `experiment_list.py`, and every
   test result is in `results/evaluations.json` and `results/experiments/`.
 
@@ -472,22 +475,27 @@ towers twice.
 | approximate Q-learning | 21% ± 1 | 78 ± 1 | 0% | 0% |
 | DQN | 18% ± 11 | 51 ± 10 | 1 of 3 seeds | 1 of 3 seeds |
 | DQN, 30,000 games | 37% ± 12 | 74 ± 8 | 2 of 3 seeds | 0 of 3 seeds |
-| **PPO** | **51% ± 7** | **83 ± 3** | **all 3 seeds** | 1 of 3 seeds |
+| PPO | 51% ± 7 | 83 ± 3 | all 3 seeds | 1 of 3 seeds |
+| **PPO, 30,000 games** | **80% ± 6** | **99 ± 4** | **all 3 seeds** | 1 of 3 seeds |
 
-This is the main result. PPO trained on random maps wins more than **3 times as often
-as greedy** on maps it has never seen, and wins the open map with every seed although
+This is the main result for learning alone. Already with 10,000 games, PPO trained on random maps
+wins more than **3 times as often as greedy** on maps it has never seen, and wins the open map with every seed although
 it never trained on it. DQN learns much more slowly here (see the chart): a little
 better than greedy in wins, worse in score. Approximate Q-learning, with only 15
 weights, is at the level of DQN here and a little above greedy in score; its lead in
-wins (21% against 14%) is within the noise.
+wins (21% against 14%) is within the noise. (This paragraph is about the runs before the longer ones below.)
 
 **DQN needed more games.** With 3 times more training (and nothing else changed) DQN wins
 37% (24 / 46 / 41) instead of 18% (28 / 19 / 7). Two seeds improved a lot and one did not,
-so with 3 seeds the size of the gain is uncertain. It still wins less often than PPO, which
-had a third of the games, and it got worse on the unseen map (two seeds lose it early).
+so with 3 seeds the size of the gain is uncertain. It got worse on the unseen map (two seeds lose it early).
 
-The "unseen" map (spawn and base in opposite corners) is the hardest case: only one
-seed of each network wins it. We kept this map as it was on purpose, because changing
+**PPO gains even more.** With the same 30,000 games PPO wins 80% (86 / 81 / 74) instead of 51%
+(53 / 56 / 43), and every seed improved. So with an equal number of games PPO clearly beats DQN
+here (80% against 37%). On 100 other maps the longer PPO wins 73% ± 10 (81 / 76 / 61), against
+49% for the shorter one. Its win rate in training was still rising at the end.
+
+The "unseen" map (spawn and base in opposite corners) is the hardest case: at most one
+seed of each network wins it without look-ahead, also after 30,000 games. We kept this map as it was on purpose, because changing
 it after seeing the results would mean tuning the test to the agents.
 
 ![random maps](results/random_maps.png)
@@ -565,8 +573,19 @@ could simply fit those maps. So we tested everything once more on 100 other rand
 | planner, 5 moves | 85% ± 10 | 88% ± 5 | 93 / 83 / 87 |
 | **planner, 10 moves** | **89% ± 8** | **94% ± 3** | 97 / 93 / 92 |
 
-The order is the same and 10 moves beat 3 with every seed on both sets. We keep 89% as the
-main result: the planner is the same in both columns, only the maps are different.
+The order is the same and 10 moves beat 3 with every seed on both sets.
+
+**A better PPO makes a better planner.** The same planner with 10 moves, on the PPO agents
+trained on 30,000 games:
+
+| agent | first 100 maps | 100 other maps | open map | unseen map |
+|---|---|---|---|---|
+| PPO, 30,000 games | 80% ± 6 (86 / 81 / 74) | 73% ± 10 (81 / 76 / 61) | all 3 seeds | 1 of 3 seeds |
+| **planner on it, 10 moves** | **99% ± 1** (100 / 99 / 98) | **99% ± 1** (100 / 100 / 98) | all 3 seeds | **all 3 seeds** |
+
+It loses 5 of 600 games on random maps. We changed only the length of the training, and tested
+this planner once on each set of maps. This is our best agent. It is still only for the fixed
+waves: we did not train PPO longer in hard mode (result 6).
 
 This is control by Monte-Carlo simulation (lecture 8): a learned policy suggests moves,
 and simulations with the real rules check them. It only works because we have a
@@ -579,13 +598,13 @@ approximate Q-learning agents instead of PPO, again without extra training and w
 |---|---|---|---|---|
 | approximate Q-learning | 21% ± 1 | 18% ± 2 (19 / 16 / 18) | 0 of 3 seeds | 0 of 3 seeds |
 | **planner on Q-learning** | **71% ± 5** (76 / 71 / 67) | **69% ± 2** (71 / 67 / 70) | all 3 seeds | all 3 seeds |
-| planner on PPO | 89% ± 8 (98 / 85 / 83) | 94% ± 3 (97 / 93 / 92) | all 3 seeds | 2 of 3 seeds |
+| planner on PPO (10,000 games) | 89% ± 8 (98 / 85 / 83) | 94% ± 3 (97 / 93 / 92) | all 3 seeds | 2 of 3 seeds |
 
 A linear model with 15 weights often ranks the best move wrong, but it seems to have a good
 one among its first 10, and the simulation finds it. Its three seeds are also close to each
-other. On random maps PPO is still the better base. Planning on Q-learning wins more than PPO
-without planning (51%), but that is not a fair fight between the two learners: the planner may
-try its moves in copies of the real game, and PPO alone may not.
+other. On random maps PPO is still the better base. Planning on Q-learning also wins
+less than the longer PPO alone (80%), although the planner may try its moves in copies of the
+real game and PPO alone may not.
 
 ```
 python evaluate.py --agent planner --base approxq --model models/experiments/approxq_random_seed0.json --maps random --candidates 10
@@ -659,14 +678,14 @@ waves that change every game the reward is too noisy for that.
 1. RL finds defenses that a simple hand written rule does not: on the open map greedy
    always loses, and both networks can play perfectly.
 2. Learning on random maps gives a strategy that carries over to new maps. PPO did
-   this best (51% wins against 14% for greedy).
+   this best (80% wins after 30,000 games, against 14% for greedy).
 3. The results depend a lot on the seed. With one seed we could have reported anything
    from "PPO loses" to "PPO is perfect", which is why every experiment has 3.
 4. With good features and stable updates, a linear model with 15 weights scores better
    than the hand written rule, but without look-ahead only the networks find perfect defenses.
-5. Learning and planning work best together: PPO alone wins 51% of new maps, PPO plus
-   a look-ahead with the game rules wins 79% when it tries 3 moves and 89% with 10. The same look-ahead takes linear
-   Q-learning from 21% to 71%.
+5. Learning and planning work best together: PPO alone wins 80% of new maps, PPO plus
+   a look-ahead with the game rules wins 99%. The same look-ahead takes linear Q-learning from
+   21% to 71%.
 6. When the enemies change every game (hard mode), no learned agent beat the greedy
    rule, even when it could see all the waves to come, and the look-ahead did not
    change that (planner 10% against greedy's 14% on new random maps). With waves that
@@ -675,8 +694,8 @@ waves that change every game the reward is too noisy for that.
 7. Check what the agent is allowed to know. Our first planner secretly used the real
    future waves and looked better than it is; a unit test now guards this.
 
-**Limits:** only 3 seeds and one board size. DQN on random maps was still improving at
-30,000 games with 2 of 3 seeds, and everything in hard mode might need much longer training than we ran.
+**Limits:** only 3 seeds and one board size. On random maps PPO, and DQN with 2 of
+3 seeds, were still improving at 30,000 games, and everything in hard mode might need much longer training than we ran.
 
 ## Related work
 
@@ -713,7 +732,7 @@ What our project adds:
    already helps, see result 5; we did not test that in hard mode). This needs no new
    training.
 2. **Longer training in hard mode.** The reward is very noisy when the waves change,
-   and 10,000 games on a CPU is a small budget for PPO.
+   and 10,000 games is a small budget for PPO: on fixed waves, 3 times more games helped a lot.
 3. **More seeds and longer tests** for the results that are close to the noise.
 
 ## Project structure
