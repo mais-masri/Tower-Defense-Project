@@ -46,6 +46,14 @@ def evaluation_list():
                 name += "_candidates" + candidates
             tests[name + " (test seed 2000)"] = [
                 "--agent", "planner", "--model", model, "--candidates", candidates] + new_maps
+        # the planner on approximate Q-learning instead of PPO, on both sets of maps
+        name = "planner_approxq_random_seed" + s + "_candidates10"
+        planner = ["--agent", "planner", "--base", "approxq", "--candidates", "10",
+                   "--model", M + "approxq_random_seed" + s + ".json"]
+        tests[name] = planner + ["--maps", "open", "unseen", "random"]
+        tests[name + " (test seed 2000)"] = planner + new_maps
+        tests["approxq_random_seed" + s + " (test seed 2000)"] = [
+            "--agent", "approxq", "--model", M + "approxq_random_seed" + s + ".json"] + new_maps
         # result 6: the planner on PPO trained in hard mode from scratch
         tests["planner hard seed" + s] = [
             "--agent", "planner", "--model", M + "ppo_random_waves_seed" + s + ".pt",

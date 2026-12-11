@@ -3,6 +3,7 @@
 
 import unittest
 
+from agents.approx_q import ApproxQAgent
 from agents.baselines import GreedyAgent
 from agents.planner import PlannerAgent
 from agents.ppo import PPOAgent
@@ -56,6 +57,17 @@ class TestPlanner(unittest.TestCase):
         # the planner plays in copies, the real game must not change
         self.assertEqual(env.version, version)
         self.assertEqual(env.wave, 0)
+
+    def test_planner_works_on_q_learning(self):
+        env = TowerDefenseEnv(SMALL)
+        base = ApproxQAgent()
+        base.w[:] = 0.1
+        # with one candidate the planner can only do what Q-learning does itself
+        planner = PlannerAgent(base, "approxq", candidates=1)
+        obs = env.get_observation()
+        self.assertEqual(planner.act(env, obs), base.act(env, obs, greedy=True))
+        planner = PlannerAgent(base, "approxq", candidates=3)
+        self.assertTrue(env.legal_mask()[planner.act(env, obs)])
 
     def test_planner_does_not_know_the_future_waves(self):
         env = TowerDefenseEnv(SMALL, seed=0, random_waves=True)

@@ -905,7 +905,7 @@ rest.
 - [L30–32](https://github.com/AhmadKais/tower-defense-rl/blob/main/agents/planner.py#L30-L32):
   the planner's random generator uses a *text* seed, because a number could be the same
   as the game's seed and then the "new" waves would be the real ones again.
-- [`tests/test_planning.py` L60–77](https://github.com/AhmadKais/tower-defense-rl/blob/main/tests/test_planning.py#L60-L77)
+- [`tests/test_planning.py` L72–89](https://github.com/AhmadKais/tower-defense-rl/blob/main/tests/test_planning.py#L72-L89)
   checks that the imagined waves after the next one are not the real ones, and that
   with K rollouts every candidate is tried on the same K futures.
 
@@ -930,6 +930,13 @@ were compared on the same 100 maps, so we tested them once more on 100 other map
 candidates. The order is the same, so the result is not luck with the first maps. The main
 result stays 89%: choosing the higher number afterwards would be cherry-picking.
 
+**The planner on Q-learning** (`--base approxq`, 10 candidates, no extra training):
+
+| | 100 random maps | per seed | 100 other maps | open and unseen map |
+|---|---|---|---|---|
+| approximate Q-learning alone | 21% | – | 18% | 0 of 3 seeds |
+| **planner on Q-learning** | **71%** | 76 / 71 / 67 | 69% | 3 of 3 seeds on both |
+
 In hard mode (with 3 candidates) it raised PPO from 5% to 10% on new random maps, still below greedy's 14%:
 the look-ahead can only fix so much when the policy it builds on is weak.
 
@@ -949,7 +956,13 @@ the look-ahead can only fix so much when the policy it builds on is weak.
    *Answer:* the settings were chosen on one set of 100 maps and then tested once on 100
    other maps. The order of the agents was the same, and the planner with 10 candidates won
    94% there.
-5. What was the leak and how was it fixed?
+5. Why does the planner help linear Q-learning so much (21% to 71%)? Does this show that
+   Q-learning is better than PPO?
+   *Answer:* with only 15 weights its first choice is often wrong, but a good move seems to be
+   among its first 10, and the simulation finds it (we did not test this explanation on its
+   own). It is not better than PPO: the planner uses the real rules of the game and PPO alone
+   does not. With the same planner, PPO wins 89%.
+6. What was the leak and how was it fixed?
    *Answer:* the copies used the real future waves. Now the waves after the next one are
    drawn again at random, and a test checks it.
 </details>
@@ -1025,7 +1038,7 @@ Each tick is drawn as 3 frames so the enemies move smoothly between cells.
 
 ### The tests
 
-`python -m unittest -v` runs 38 tests. Read them as examples of how each function
+`python -m unittest -v` runs 39 tests. Read them as examples of how each function
 should behave:
 
 | file | what it checks |
@@ -1073,6 +1086,7 @@ ahead and can't plan a corridor. Approximate Q-learning is linear and can't eith
 and PPO use a convolutional network over the whole board and find perfect defenses on a
 fixed map. PPO trained on random maps carries its strategy to new maps (51% against
 14%). Planning with the game as a model (control by Monte-Carlo simulation, lecture 8)
-raises that to 79% when it tries 3 moves, and to 89% with 10. When the enemies change every game, no learned agent beat greedy,
+raises that to 79% when it tries 3 moves, and to 89% with 10, and it lifts linear Q-learning
+from 21% to 71%. When the enemies change every game, no learned agent beat greedy,
 not even with a preview of all the waves to come: the reward gets too noisy for our
 training budget, and we report that as a negative result.

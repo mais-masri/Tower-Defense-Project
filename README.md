@@ -8,7 +8,7 @@ written strategy (and you can play it yourself):
 1. **Approximate Q-learning**: a linear model over features we designed
 2. **DQN**: a fully convolutional network that looks at the whole board
 3. **PPO**: an actor-critic network with the same input
-4. **Planner**: PPO plus look-ahead, it tries its best moves in a copy of the game
+4. **Planner**: a trained agent (PPO or Q-learning) plus look-ahead, it tries its best moves in a copy of the game
    before choosing (control by Monte-Carlo simulation)
 
 > **Disclosure:** the code in this repository was written with the help of Claude (an AI
@@ -34,7 +34,7 @@ The question behind the project: **can RL learn to adapt, or does it only memori
 | setting | greedy (hand written) | best learned agent |
 |---|---|---|
 | one fixed map, fixed waves | 0% wins | DQN and PPO: 100% on 2 of 3 seeds (a memorized perfect build) |
-| a new random map every game | 14% | PPO: **51%**, planner on PPO: **89%** |
+| a new random map every game | 14% | PPO: **51%**, planner on Q-learning: **71%**, planner on PPO: **89%** |
 | hard mode: new map *and* new enemies every game | 14% | none beat it: planner on PPO 10% |
 
 - With fixed waves the networks find perfect defenses that the hand written rule
@@ -42,6 +42,8 @@ The question behind the project: **can RL learn to adapt, or does it only memori
 - Looking ahead with the rules of the game (the planner) on top of PPO raises the
   win rate on new maps from 51% to 79% when it tries 3 moves, and to 89% when it
   tries 10. On 100 other maps, tested once at the end, it won 94%.
+- The same look-ahead lifts our simplest learner, linear Q-learning with 15 weights, from
+  21% to 71%, without any extra training.
 - When the enemies change every game, no learned agent beat the simple rule, not even
   with a preview of all the waves to come. We report this negative result and what
   we think causes it (results 6 and 7).
@@ -213,7 +215,7 @@ probability 0.
 | approximate Q-learning | value based RL, linear | Q(s, a) = w · f(s, a), with features we designed |
 | DQN | value based RL, deep | a convolutional network on the whole board, replay buffer, target network, double DQN |
 | PPO | policy based RL, deep | an actor-critic network with the same body as DQN, clipped updates, GAE |
-| planner | model-based planning | before every move: copy the game, try PPO's favourite moves (3, or more with `--candidates`), let PPO play each copy to the end, keep the move with the most reward |
+| planner | model-based planning | before every move: copy the game, try the favourite moves of a trained agent (PPO, or another one with `--base`; 3 moves, or more with `--candidates`), let that agent play each copy to the end, keep the move with the most reward |
 
 Every method is from the course: the MDP and the Bellman equation (lectures 1–3),
 Monte Carlo and multi-step TD returns (lecture 5), ε-greedy and Q-learning (lecture 6),
@@ -570,6 +572,25 @@ This is control by Monte-Carlo simulation (lecture 8): a learned policy suggests
 and simulations with the real rules check them. It only works because we have a
 perfect simulator of our own game.
 
+**The planner on Q-learning.** The planner can use any trained agent (`--base`). With our
+approximate Q-learning agents instead of PPO, again without extra training and with 10 moves:
+
+| agent | 100 new random maps | 100 other maps | open map | unseen map |
+|---|---|---|---|---|
+| approximate Q-learning | 21% ± 1 | 18% ± 2 (19 / 16 / 18) | 0 of 3 seeds | 0 of 3 seeds |
+| **planner on Q-learning** | **71% ± 5** (76 / 71 / 67) | **69% ± 2** (71 / 67 / 70) | all 3 seeds | all 3 seeds |
+| planner on PPO | 89% ± 8 (98 / 85 / 83) | 94% ± 3 (97 / 93 / 92) | all 3 seeds | 2 of 3 seeds |
+
+A linear model with 15 weights often ranks the best move wrong, but it seems to have a good
+one among its first 10, and the simulation finds it. Its three seeds are also close to each
+other. On random maps PPO is still the better base. Planning on Q-learning wins more than PPO
+without planning (51%), but that is not a fair fight between the two learners: the planner may
+try its moves in copies of the real game, and PPO alone may not.
+
+```
+python evaluate.py --agent planner --base approxq --model models/experiments/approxq_random_seed0.json --maps random --candidates 10
+```
+
 ### 6. Hard mode: random waves
 
 With `--random-waves` every game gets a new mix of enemies (see the game section),
@@ -642,9 +663,10 @@ waves that change every game the reward is too noisy for that.
 3. The results depend a lot on the seed. With one seed we could have reported anything
    from "PPO loses" to "PPO is perfect", which is why every experiment has 3.
 4. With good features and stable updates, a linear model with 15 weights scores better
-   than the hand written rule, but only the networks find perfect defenses.
+   than the hand written rule, but without look-ahead only the networks find perfect defenses.
 5. Learning and planning work best together: PPO alone wins 51% of new maps, PPO plus
-   a look-ahead with the game rules wins 79% when it tries 3 moves and 89% with 10.
+   a look-ahead with the game rules wins 79% when it tries 3 moves and 89% with 10. The same look-ahead takes linear
+   Q-learning from 21% to 71%.
 6. When the enemies change every game (hard mode), no learned agent beat the greedy
    rule, even when it could see all the waves to come, and the look-ahead did not
    change that (planner 10% against greedy's 14% on new random maps). With waves that
@@ -752,7 +774,7 @@ comes from, and links each idea to the lines of code that do it.
 python -m unittest -v
 ```
 
-38 tests: paths, legal placements, waves, random waves, observations, the agents,
+39 tests: paths, legal placements, waves, random waves, observations, the agents,
 the action scores, the planner (it must not change the real game, and it must not know
 the future random waves), and a test that approximate Q-learning really improves with
 training.
