@@ -923,9 +923,12 @@ On random maps with fixed waves (average of 3 seeds, 100 new maps each):
 | planner, 5 candidates | 85% | 96 / 83 / 76 | 107 |
 | **planner, 10 candidates** | **89%** | 98 / 85 / 83 | 109 |
 
-More candidates help because a better move is sometimes outside PPO's first 3. The gain
-gets smaller each time, and 10 candidates take about 3 times as long as 3. The settings
-were compared on the same 100 test maps, so the 89% may be a little optimistic.
+More candidates help because a better move is sometimes outside PPO's first 3. Each
+extra candidate helps less than the one before, and 10 candidates take about 3 times as long as 3. The settings
+were compared on the same 100 maps, so we tested them once more on 100 other maps
+(`--test-seed 2000`): greedy 12%, PPO 49%, planner 81% / 88% / **94%** with 3 / 5 / 10
+candidates. The order is the same, so the result is not luck with the first maps. The main
+result stays 89%: choosing the higher number afterwards would be cherry-picking.
 
 In hard mode (with 3 candidates) it raised PPO from 5% to 10% on new random maps, still below greedy's 14%:
 the look-ahead can only fix so much when the policy it builds on is weak.
@@ -942,7 +945,11 @@ the look-ahead can only fix so much when the policy it builds on is weak.
    *Answer:* the best move can be one PPO ranks 4th to 10th, and the simulation finds it.
    But every extra candidate costs one more simulated game per move, and moves PPO ranks
    low are rarely good, so the gain shrinks while the time grows.
-4. What was the leak and how was it fixed?
+4. How do you know that 89% is not just luck with the test maps?
+   *Answer:* the settings were chosen on one set of 100 maps and then tested once on 100
+   other maps. The order of the agents was the same, and the planner with 10 candidates won
+   94% there.
+5. What was the leak and how was it fixed?
    *Answer:* the copies used the real future waves. Now the waves after the next one are
    drawn again at random, and a test checks it.
 </details>

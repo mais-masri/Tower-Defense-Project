@@ -47,6 +47,8 @@ def main():
     parser.add_argument("--rollouts", type=int, default=1, help="planner: games per action")
     parser.add_argument("--candidates", type=int, default=3,
                         help="planner: how many moves it tries before every move")
+    parser.add_argument("--test-seed", type=int, default=1000,
+                        help="another number = other random maps and waves")
     args = parser.parse_args()
 
     label = args.label
@@ -64,10 +66,12 @@ def main():
         args.random_waves = True
     if args.random_waves:
         label += " (random waves)"
+    if args.test_seed != 1000:
+        label += " (test seed " + str(args.test_seed) + ")"
     for map_name in args.maps:
         random.seed(0)
-        # seed 1000: the same test maps (and waves) for every agent
-        env = TowerDefenseEnv(map_name, seed=1000, random_waves=args.random_waves,
+        # the same test maps (and waves) for every agent
+        env = TowerDefenseEnv(map_name, seed=args.test_seed, random_waves=args.random_waves,
                               see_waves=args.see_waves)
         agent = load_agent(args.agent, env, args.model, args.rollouts, args.candidates)
         result = evaluate(env, agent, args.games)

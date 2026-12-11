@@ -41,7 +41,7 @@ The question behind the project: **can RL learn to adapt, or does it only memori
   never finds, and PPO trained on random maps carries its strategy to new maps.
 - Looking ahead with the rules of the game (the planner) on top of PPO raises the
   win rate on new maps from 51% to 79% when it tries 3 moves, and to 89% when it
-  tries 10.
+  tries 10. On 100 other maps, tested once at the end, it won 94%.
 - When the enemies change every game, no learned agent beat the simple rule, not even
   with a preview of all the waves to come. We report this negative result and what
   we think causes it (results 6 and 7).
@@ -543,14 +543,28 @@ games in its head per real game, so one game takes about 15 seconds instead of 0
 
 **Trying more moves helps.** With 10 moves instead of 3 the planner wins 89%, again
 better with every seed (87 → 98, 78 → 85, 71 → 83), so a better move is sometimes outside
-PPO's first 3. The gain gets smaller (+6 points from 3 to 5 moves, +4 from 5 to 10)
-while the time keeps growing: 10 moves took about 3 times as long as 3. Two limits: the
-seed that loses the unseen map still loses it with 10 moves, and the three settings were
-compared on the same 100 test maps, so the 89% may be a little optimistic.
+PPO's first 3. Each extra move helps less (+6 points for 2 more moves, then +4 for 5
+more) while the time keeps growing: 10 moves took about 3 times as long as 3. One limit: the
+seed that loses the unseen map still loses it with 10 moves.
 
 ```
 python evaluate.py --agent planner --model models/experiments/ppo_random_seed0.pt --maps random --candidates 10
 ```
+
+**Is it luck?** We compared the three settings on the same 100 test maps, so the best one
+could simply fit those maps. So we tested everything once more on 100 other random maps
+(`--test-seed 2000`):
+
+| agent | first 100 maps | 100 other maps | other maps, per seed |
+|---|---|---|---|
+| greedy | 14% | 12% | – |
+| PPO | 51% ± 7 | 49% ± 10 | 58 / 49 / 39 |
+| planner, 3 moves | 79% ± 8 | 81% ± 7 | 89 / 79 / 76 |
+| planner, 5 moves | 85% ± 10 | 88% ± 5 | 93 / 83 / 87 |
+| **planner, 10 moves** | **89% ± 8** | **94% ± 3** | 97 / 93 / 92 |
+
+The order is the same and 10 moves beat 3 with every seed on both sets. We keep 89% as the
+main result: the planner is the same in both columns, only the maps are different.
 
 This is control by Monte-Carlo simulation (lecture 8): a learned policy suggests moves,
 and simulations with the real rules check them. It only works because we have a
