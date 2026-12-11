@@ -72,7 +72,7 @@ python train.py --agent ppo --map open --episodes 300
 ## Day 6: hard mode and the planner (about 1 h)
 
 1. `agents/planner.py`: 76 lines. Compare `act` with the slide "Control via
-   Monte-Carlo Simulation" of lesson 7. Explain `imagine_waves`; it is the bug we fixed.
+   Monte-Carlo Simulation" of lecture 8. Explain `imagine_waves`; it is the bug we fixed.
 2. `tests/test_planning.py`: the test that proves the planner can't see the future
    waves.
 

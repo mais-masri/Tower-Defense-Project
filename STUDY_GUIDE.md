@@ -5,8 +5,8 @@ theory, then shows where it is in the code (the links open the exact lines on Gi
 At the end of each part there are questions to check yourself, with the answers hidden
 under "answer".
 
-Every part starts with **Course:**, the lesson of the course it comes from, so you
-can go back to the slides. A few small implementation details are not in the slides;
+Every part starts with **Course:**, the lecture it comes from (the number printed
+on the slides), so you can go back to them. A few small implementation details are not in the slides;
 they are marked **(not in the slides)** with a one-line explanation you can give if
 the lecturer asks.
 
@@ -28,13 +28,13 @@ the lecturer asks.
 10. [Model based planning: the planner](#part-10-model-based-planning-the-planner)
 11. [How the experiments were run](#part-11-how-the-experiments-were-run)
 12. [The other scripts, the graphics and the tests](#part-12-the-other-scripts-the-graphics-and-the-tests)
-13. [Cheat sheet: concept → file and lesson](#part-13-cheat-sheet-concept--file-and-lesson)
+13. [Cheat sheet: concept → file and lecture](#part-13-cheat-sheet-concept--file-and-lecture)
 
 ---
 
 ## Part 1: The game as a Markov decision process
 
-**Course:** lessons 1–3 (the RL problem, MDPs, returns, discounting, the Bellman equation). Partial observability is mentioned in lesson 1.
+**Course:** lectures 1–3 (the RL problem, MDPs, returns, discounting, the Bellman equation). Partial observability is mentioned in lecture 1.
 
 ### Theory
 
@@ -252,7 +252,7 @@ enemies past the same towers twice.
 
 ## Part 3: What the agent sees: the observation
 
-**Course:** the state and its features (lesson 6, function approximation) and the inputs of deep RL agents (lesson 9).
+**Course:** the state and its features (lecture 7, function approximation) and the inputs of deep RL agents (lecture 10).
 
 ### Theory
 
@@ -369,7 +369,7 @@ find a plan whose reward comes only after several steps. That is the gap RL fill
 
 ## Part 5: Value based RL: Q-learning and approximate Q-learning
 
-**Course:** lesson 4 (TD learning), lesson 5 (ε-greedy, Q-learning, on- and off-policy), lesson 6 (linear function approximation with features).
+**Course:** lecture 5 (TD learning), lecture 6 (ε-greedy, Q-learning, on- and off-policy), lecture 7 (linear function approximation with features).
 
 ### Theory: value functions and the Bellman equation
 
@@ -434,8 +434,30 @@ w_i \leftarrow w_i + \alpha \, \delta \, f_i(s, a)
 Done online, one step at a time, this was unstable in our game: steps that follow each
 other are similar, and the target moves with every update. So we use the two ideas of
 DQN (Part 7 explains them): a **replay buffer** (learn from a random batch of old steps)
-and **target weights** (a copy that changes only every 500 steps). The README shows what
-each change did.
+and **target weights** (a copy that changes only every 500 steps). The README shows the
+score of each version.
+
+### Theory: the deadly triad
+
+Lecture 7 says learning **may diverge** when these three are combined:
+
+1. **Function approximation:** one weight is shared by many states, so fixing one state
+   can spoil another. (With a table, each state has its own number.)
+2. **Bootstrapping:** the target $r + \gamma \max_{a'} Q(s', a')$ uses our own guess.
+3. **Off-policy learning:** we learn about the greedy policy from the data of another one
+   (random moves, old games in the buffer).
+
+**Example from the slides.** Two states share one weight: $v(s) = w$ and $v(s') = 2w$, with
+reward 0. Updating only $s$ gives $w \leftarrow w + \alpha (2\gamma - 1) w$. For
+$\gamma > \frac{1}{2}$ the weight grows forever: raising $v(s)$ raises its own target
+twice as much.
+
+Our agent has all three parts. Online it was unstable (4 / 12 / 49 on 3 seeds). The **target
+weights** hold the target still for 500 steps, which breaks that feedback loop (lecture 10).
+The **replay buffer** makes the steps in a batch less similar, but it does *not* remove the
+triad: old data is even more off-policy. The new features fixed a different problem, the
+weak play. DQN has the same three parts, which is why it needs a target network too. PPO is
+on-policy, so it avoids the third part.
 
 ### Code
 
@@ -491,13 +513,20 @@ which learn their own features from the raw board.
 3. Why does a linear model fail to find the corridor?
    *Answer:* the value of a wall depends on the other buildings (an interaction), and a
    weighted sum of features can't express that.
+4. What is the deadly triad, and where is it in our project?
+   *Answer:* function approximation + bootstrapping + off-policy learning. Linear
+   Q-learning and DQN have all three. Linear Q-learning was unstable online (4 / 12 / 49);
+   with replay, target weights and better features all 3 seeds reach 82.
+5. Which of our changes attacks the triad?
+   *Answer:* mainly the target weights: they stop the target from moving with every update.
+   We added replay at the same time, so we did not measure each one alone.
 </details>
 
 ---
 
 ## Part 6: The neural network
 
-**Course:** lesson 9 (deep RL: a neural network as the function approximator, convolutional networks for images). Dilated convolutions and global average pooling are **(not in the slides)**: they are just ways to let every cell see the whole board.
+**Course:** lecture 10 (deep RL: a neural network as the function approximator, convolutional networks for images). Dilated convolutions and global average pooling are **(not in the slides)**: they are just ways to let every cell see the whole board.
 
 ### Theory: convolutional networks
 
@@ -553,7 +582,7 @@ never won: **capacity matters**.
 
 ## Part 7: DQN
 
-**Course:** lesson 9 (experience replay, target networks, double Q-learning) and lesson 5 (double Q-learning). The Huber loss, the Adam optimizer and gradient clipping are **(not in the slides)**: standard deep learning details from the DQN paper.
+**Course:** lecture 10 (experience replay, target networks, double Q-learning) and lecture 6 (double Q-learning). The Huber loss, the Adam optimizer and gradient clipping are **(not in the slides)**: standard deep learning details from the DQN paper.
 
 ### Theory
 
@@ -636,7 +665,7 @@ overestimation seems small.
 
 ## Part 8: Policy gradients and PPO
 
-**Course:** lesson 8 (policy gradients, REINFORCE, the baseline, the softmax policy, actor-critic, the advantage, trust regions; the slide names PPO) and lesson 4 (mixing multi-step returns with λ, which is what GAE does). The exact clip formula and the entropy bonus are **(not in the slides)**; both are explained below.
+**Course:** lecture 9 (policy gradients, REINFORCE, the baseline, the softmax policy, actor-critic, the advantage, trust regions; the slide names PPO) and lecture 5 (mixing multi-step returns with λ, which is what GAE does). The exact clip formula and the entropy bonus are **(not in the slides)**; both are explained below.
 
 ### Theory: learning the policy directly
 
@@ -675,7 +704,7 @@ A_t = \delta_t + \gamma \lambda (1 - d_t) A_{t+1}
 ```
 
 $\lambda = 0$ gives the TD error, $\lambda = 1$ gives Monte Carlo. We use
-$\lambda = 0.95$. This is the same idea as the mixed multi-step returns of lesson 4
+$\lambda = 0.95$. This is the same idea as the mixed multi-step returns of lecture 5
 (an exponentially weighted mix of 1-step, 2-step, ... returns), applied to the advantage. It is computed **backwards** through the rollout. The **return
 target** for the critic is $A_t + V(s_t)$.
 
@@ -688,8 +717,8 @@ step of the rollout (0 if the game ended there), see
 ### Theory: PPO, the clipped objective
 
 The policy gradient is only correct near the policy that collected the data. One big
-step can ruin the policy, and then the new data is bad too (lesson 8: "bad policies
-lead to bad data"). Lesson 8's answer is a **trust region**: keep the new policy close
+step can ruin the policy, and then the new data is bad too (lecture 9: "bad policies
+lead to bad data"). Lecture 9's answer is a **trust region**: keep the new policy close
 to the old one, for example by maximizing $J(\theta) - \eta \, \text{KL}(\pi_\text{old} \| \pi_\theta)$.
 The slide names TRPO and PPO as methods that do this. **PPO** (Schulman et al. 2017)
 does it in a simpler way, with a clip instead of the KL term. With the **probability
@@ -772,7 +801,7 @@ keeps 5% random moves and its buffer keeps rare good games.
 
 ## Part 9: The training loop and testing
 
-**Course:** lessons 5 and 8 (on-policy and off-policy learning, exploration).
+**Course:** lectures 6 and 9 (on-policy and off-policy learning, exploration).
 
 ### Theory
 
@@ -817,7 +846,7 @@ single games are noisy.
 
 ## Part 10: Model based planning: the planner
 
-**Course:** lesson 7 (model-based RL, planning with a model, "Control via Monte-Carlo Simulation", rollouts, MCTS).
+**Course:** lecture 8 (model-based RL, planning with a model, "Control via Monte-Carlo Simulation", rollouts, MCTS).
 
 ### Theory
 
@@ -825,7 +854,7 @@ single games are noisy.
 rules. **Model-based** methods use a model of the environment to look ahead. We have a
 perfect model: the game itself. So we can **simulate** moves before making them.
 
-Our planner is the **"Control via Monte-Carlo Simulation"** slide of lesson 7: given a
+Our planner is the **"Control via Monte-Carlo Simulation"** slide of lecture 8: given a
 model and a simulation policy, for each action simulate episodes from the current
 state, evaluate each action by its return, and pick the best. We use the trained PPO as
 the simulation policy, K simulated games per action (`rollouts`, 1 by default), and only PPO's favourite actions
@@ -1003,9 +1032,9 @@ should behave:
 
 ---
 
-## Part 13: Cheat sheet: concept → file and lesson
+## Part 13: Cheat sheet: concept → file and lecture
 
-| concept | where | lesson |
+| concept | where | lecture |
 |---|---|---|
 | MDP, reset / step, reward, episode end | `td/env.py` | 1–3 |
 | all the numbers of the game | `td/rules.py`, `td/enemies.py` | – |
@@ -1016,18 +1045,18 @@ should behave:
 | tower range, coverage, exposure | `td/coverage.py` | – |
 | the wave simulation, targeting | `td/wave.py` | – |
 | random waves, threat | `td/enemies.py` `make_random_waves`, `threat` | – |
-| observation channels, see-waves | `td/observation.py` | 6, 9 |
+| observation channels, see-waves | `td/observation.py` | 7, 10 |
 | one-step look-ahead of a placement | `agents/effects.py` | – |
 | random and greedy baselines | `agents/baselines.py` | – |
-| features, readiness | `agents/features.py` | 6 |
-| TD learning, linear Q, ε-greedy | `agents/approx_q.py` | 4, 5, 6 |
-| CNN, dilation, global pooling, Q and actor-critic heads | `agents/networks.py` | 9 (dilation: not in the slides) |
-| replay buffer (ring buffer) | `agents/replay_buffer.py` | 9 |
-| DQN, target network, double DQN, Huber loss | `agents/dqn.py` | 5, 9 (Huber: not in the slides) |
-| GAE, clipped PPO loss, entropy bonus | `agents/ppo_math.py` | 4, 8 (clip, entropy: not in the slides) |
-| rollouts, mini-batch epochs, advantage normalization | `agents/ppo.py` | 8 |
-| training loop, greedy test | `agents/training.py`, `train.py` | 5, 8 |
-| control by Monte-Carlo simulation, information leakage | `agents/planner.py` | 7 |
+| features, readiness | `agents/features.py` | 7 |
+| TD learning, linear Q, ε-greedy, the deadly triad | `agents/approx_q.py` | 5, 6, 7 |
+| CNN, dilation, global pooling, Q and actor-critic heads | `agents/networks.py` | 10 (dilation: not in the slides) |
+| replay buffer (ring buffer) | `agents/replay_buffer.py` | 10 |
+| DQN, target network, double DQN, Huber loss | `agents/dqn.py` | 6, 10 (Huber: not in the slides) |
+| GAE, clipped PPO loss, entropy bonus | `agents/ppo_math.py` | 5, 9 (clip, entropy: not in the slides) |
+| rollouts, mini-batch epochs, advantage normalization | `agents/ppo.py` | 9 |
+| training loop, greedy test | `agents/training.py`, `train.py` | 6, 9 |
+| control by Monte-Carlo simulation, information leakage | `agents/planner.py` | 8 |
 | seeds, ablations, summaries | `experiment_list.py`, `run_experiments.py`, `summarize.py` | – |
 
 ### The one-minute version
@@ -1036,7 +1065,7 @@ The game is an MDP with 217 masked actions and a delayed reward. Greedy looks on
 ahead and can't plan a corridor. Approximate Q-learning is linear and can't either. DQN
 and PPO use a convolutional network over the whole board and find perfect defenses on a
 fixed map. PPO trained on random maps carries its strategy to new maps (51% against
-14%). Planning with the game as a model (control by Monte-Carlo simulation, lesson 7)
+14%). Planning with the game as a model (control by Monte-Carlo simulation, lecture 8)
 raises that to 79% when it tries 3 moves, and to 89% with 10. When the enemies change every game, no learned agent beat greedy,
 not even with a preview of all the waves to come: the reward gets too noisy for our
 training budget, and we report that as a negative result.

@@ -215,11 +215,14 @@ probability 0.
 | PPO | policy based RL, deep | an actor-critic network with the same body as DQN, clipped updates, GAE |
 | planner | model-based planning | before every move: copy the game, try PPO's favourite moves (3, or more with `--candidates`), let PPO play each copy to the end, keep the move with the most reward |
 
-Every method is from the course: the MDP and the Bellman equation (lessons 1–3),
-Monte Carlo and multi-step TD returns (lesson 4), ε-greedy and Q-learning (lesson 5),
-linear function approximation (lesson 6), planning with a model by Monte-Carlo
-simulation (lesson 7), policy gradients, actor-critic and trust regions (lesson 8), and
-DQN with experience replay, target networks and double Q-learning (lesson 9).
+Every method is from the course: the MDP and the Bellman equation (lectures 1–3),
+Monte Carlo and multi-step TD returns (lecture 5), ε-greedy and Q-learning (lecture 6),
+linear function approximation (lecture 7), planning with a model by Monte-Carlo
+simulation (lecture 8), policy gradients, actor-critic and trust regions (lecture 9), and
+DQN with experience replay, target networks and double Q-learning (lecture 10). The
+numbers are the ones printed on the slides (5: model-free prediction, 6: model-free
+control, 7: function approximation, 8: planning and models, 9: policy gradients and
+actor critics, 10: deep reinforcement learning).
 
 ### Greedy (the hand written baseline)
 
@@ -280,6 +283,23 @@ versions (3 seeds each, open map, 1,000 games):
 
 Both changes are needed. The price: it learns more slowly at the start.
 
+**The theory behind it: the deadly triad.** Lecture 7 shows that learning can become
+unstable when three things are combined, and our agent has all three:
+
+| part of the triad | in our agent |
+|---|---|
+| function approximation | Q is a weighted sum of features, so changing a weight for one state changes many others |
+| bootstrapping | the target uses the agent's own guess, max Q(s', a') |
+| off-policy learning | it learns the value of the greedy policy while it plays with random moves (and, with replay, from old games) |
+
+With online updates the target moves every time the weights move, so an error can feed
+itself. Lecture 10 gives the remedy: a separate copy of the weights for the target, which
+"breaks the feedback loop". The table fits this: both versions with replay and target
+weights are stable, both online versions are not. The triad explains the *instability*,
+not the low score: the stable version with the first features is still weak, because the
+features were missing information. This is our interpretation; we changed replay and
+target weights together, so we can't say how much each one helped.
+
 ### The network (DQN and PPO)
 
 **Input:** 14 grids of 9 × 12 (17 with `--see-waves`):
@@ -327,20 +347,20 @@ rate 3e-4, γ = 0.99, rewards × 0.1, gradients clipped at 10 (`agents/dqn.py`,
 
 ### PPO
 
-PPO is the actor-critic of lesson 8 with a trust region. It learns a **policy**
+PPO is the actor-critic of lecture 9 with a trust region. It learns a **policy**
 π(a | s) (the actor: a softmax over the legal actions) and a
 **value** V(s) (the critic: how much reward is still to come), with one network and two
 heads. It plays 1,024 steps with its current policy, then learns from them:
 
 1. **Advantages with GAE.** How much better each action turned out than the critic
-   expected. This is the λ-mix of multi-step returns (lesson 4) used for the
+   expected. This is the λ-mix of multi-step returns (lecture 5) used for the
    advantage, with λ = 0.95:
 
 ```math
 \delta_t = r_t + \gamma V(s_{t+1}) - V(s_t), \qquad A_t = \delta_t + \gamma \lambda A_{t+1}
 ```
 
-2. **The clipped objective**, PPO's simple form of the trust region of lesson 8 (keep
+2. **The clipped objective**, PPO's simple form of the trust region of lecture 9 (keep
    the new policy close to the old one). The actor is pushed towards actions with A > 0 and away
    from actions with A < 0, but the ratio between the new and the old policy may only
    move by ±20% per update, so one bad batch cannot destroy the policy:
@@ -367,7 +387,7 @@ rewards. But we *have* the rules, so we can look ahead. Before every move the pl
 
 This is *rollout policy improvement* (Tesauro and Galperin, 1996): the planner is
 never worse than PPO at choosing between those moves, as far as the copies are right.
-It is the "control by Monte-Carlo simulation" of lesson 7, with PPO as the simulation
+It is the "control by Monte-Carlo simulation" of lecture 8, with PPO as the simulation
 policy and one simulated game per move: a learned policy suggests moves and a search
 with the real rules checks them. The price is time: about 75 games in its
 head per real game (about 15 seconds instead of 0.2), and it grows with the number of
@@ -377,7 +397,7 @@ moves it tries.
 So in its copies the planner keeps the real next wave and draws new random waves for
 the rest. With `--rollouts K` (in `evaluate.py`) it imagines K different futures per
 move, plays every candidate move in all K, and picks the best **average**, as the
-lesson 7 slide does with K episodes per action; the default is 1. It does not use the `--see-waves` preview to draw
+lecture 8 slide does with K episodes per action; the default is 1. It does not use the `--see-waves` preview to draw
 them; doing that would be a fair way to make it stronger. An earlier version used the real future waves by
 mistake, which made it look better than it is (`agents/planner.py`; now
 `tests/test_planning.py` checks it).
@@ -532,7 +552,7 @@ compared on the same 100 test maps, so the 89% may be a little optimistic.
 python evaluate.py --agent planner --model models/experiments/ppo_random_seed0.pt --maps random --candidates 10
 ```
 
-This is control by Monte-Carlo simulation (lesson 7): a learned policy suggests moves,
+This is control by Monte-Carlo simulation (lecture 8): a learned policy suggests moves,
 and simulations with the real rules check them. It only works because we have a
 perfect simulator of our own game.
 
@@ -644,7 +664,7 @@ What our project adds:
    rule and the linear Q-learning agent lose the open map, and the networks can win it.
 2. **New maps in every game.** The agents are tested on maps they never saw in
    training, and one map that was never used for training at all.
-3. **Planning with the game as a model** (control by Monte-Carlo simulation, lesson 7)
+3. **Planning with the game as a model** (control by Monte-Carlo simulation, lecture 8)
    on top of a learned policy, compared with the policy alone on the same games.
 
 ## What we would do next
@@ -699,7 +719,7 @@ results/             charts, heat maps, gifs, and the results of every run
 Every Python file is at most about 120 lines. To learn the code, follow
 [STUDY_PLAN.md](STUDY_PLAN.md): the files in the order to read them, with questions
 to check yourself. [STUDY_GUIDE.md](STUDY_GUIDE.md) explains the theory behind
-every part (MDPs, BFS, Q-learning, DQN, PPO, planning) with the course lesson it
+every part (MDPs, BFS, Q-learning, DQN, PPO, planning) with the course lecture it
 comes from, and links each idea to the lines of code that do it.
 
 ## Team
@@ -732,4 +752,4 @@ training.
 - Schulman et al., *High-Dimensional Continuous Control Using Generalized Advantage Estimation*, ICLR 2016.
 - Huang and Ontañón, *A Closer Look at Invalid Action Masking in Policy Gradient Algorithms*, FLAIRS 2022.
 - Tesauro and Galperin, *On-line Policy Improvement using Monte-Carlo Search*, NeurIPS 1996.
-- The course slides, lessons 1–9 (from the DeepMind x UCL Reinforcement Learning Lecture Series, 2021).
+- The course slides, lectures 1–3 and 5–10 (from the DeepMind x UCL Reinforcement Learning Lecture Series, 2021).
