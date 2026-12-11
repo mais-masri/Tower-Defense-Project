@@ -13,6 +13,9 @@ EXPERIMENTS = {
                         "--extra-tests", "unseen", "open"],
     "ppo_random": ["--agent", "ppo", "--map", "random", "--episodes", "10000",
                    "--extra-tests", "unseen", "open"],
+    # the same PPO with as many games as the long DQN, for an equal comparison
+    "ppo_random_long": ["--agent", "ppo", "--map", "random", "--episodes", "30000",
+                        "--extra-tests", "unseen", "open"],
     # 1. one fixed map where the greedy strategy loses
     "dqn_open": ["--agent", "dqn", "--map", "open", "--episodes", "3000"],
     "ppo_open": ["--agent", "ppo", "--map", "open", "--episodes", "3000"],
