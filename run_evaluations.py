@@ -22,12 +22,46 @@ def evaluation_list():
     tests["greedy"] = ["--agent", "greedy", "--maps"] + ALL_MAPS
     tests["random (random waves)"] = ["--agent", "random", "--random-waves", "--maps"] + ALL_MAPS
     tests["greedy (random waves)"] = ["--agent", "greedy", "--random-waves", "--maps"] + ALL_MAPS
+    tests["greedy (test seed 2000)"] = [
+        "--agent", "greedy", "--maps", "random", "--test-seed", "2000"]
     for seed in SEEDS:
         s = str(seed)
         # result 5: the planner on PPO from random maps, fixed waves
         tests["planner_ppo_random_seed" + s] = [
             "--agent", "planner", "--model", M + "ppo_random_seed" + s + ".pt",
             "--maps", "open", "unseen", "random"]
+        # the same, but the planner tries more moves than the usual 3
+        for candidates in ["5", "10"]:
+            tests["planner_ppo_random_seed" + s + "_candidates" + candidates] = [
+                "--agent", "planner", "--model", M + "ppo_random_seed" + s + ".pt",
+                "--candidates", candidates, "--maps", "open", "unseen", "random"]
+        # result 5 again on 100 other random maps (the settings were chosen on the first 100)
+        new_maps = ["--maps", "random", "--test-seed", "2000"]
+        model = M + "ppo_random_seed" + s + ".pt"
+        tests["ppo_random_seed" + s + " (test seed 2000)"] = [
+            "--agent", "ppo", "--model", model] + new_maps
+        for candidates in ["3", "5", "10"]:
+            name = "planner_ppo_random_seed" + s
+            if candidates != "3":
+                name += "_candidates" + candidates
+            tests[name + " (test seed 2000)"] = [
+                "--agent", "planner", "--model", model, "--candidates", candidates] + new_maps
+        # the PPO with 3 times more training, alone on the other maps and with the planner
+        model = M + "ppo_random_long_seed" + s + ".pt"
+        tests["ppo_random_long_seed" + s + " (test seed 2000)"] = [
+            "--agent", "ppo", "--model", model] + new_maps
+        name = "planner_ppo_random_long_seed" + s + "_candidates10"
+        planner = ["--agent", "planner", "--model", model, "--candidates", "10"]
+        tests[name] = planner + ["--maps", "open", "unseen", "random"]
+        tests[name + " (test seed 2000)"] = planner + new_maps
+        # the planner on approximate Q-learning instead of PPO, on both sets of maps
+        name = "planner_approxq_random_seed" + s + "_candidates10"
+        planner = ["--agent", "planner", "--base", "approxq", "--candidates", "10",
+                   "--model", M + "approxq_random_seed" + s + ".json"]
+        tests[name] = planner + ["--maps", "open", "unseen", "random"]
+        tests[name + " (test seed 2000)"] = planner + new_maps
+        tests["approxq_random_seed" + s + " (test seed 2000)"] = [
+            "--agent", "approxq", "--model", M + "approxq_random_seed" + s + ".json"] + new_maps
         # result 6: the planner on PPO trained in hard mode from scratch
         tests["planner hard seed" + s] = [
             "--agent", "planner", "--model", M + "ppo_random_waves_seed" + s + ".pt",
@@ -37,8 +71,9 @@ def evaluation_list():
 
 def run_test(label, options):
     name = label
-    if name.endswith(" (random waves)"):  # evaluate.py adds this itself
-        name = name[:-len(" (random waves)")]
+    for ending in [" (random waves)", " (test seed 2000)"]:  # evaluate.py adds these itself
+        if name.endswith(ending):
+            name = name[:-len(ending)]
     command = [sys.executable, "evaluate.py", "--label", name] + options
     print("start", label, flush=True)
     result = subprocess.run(command)

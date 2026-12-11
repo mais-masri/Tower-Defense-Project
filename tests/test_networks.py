@@ -63,7 +63,7 @@ class TestDQN(unittest.TestCase):
         agent.save(path)
         other = DQNAgent(shape(env), env.n_actions)
         other.load(path)
-        x = torch.tensor(env.get_observation()).unsqueeze(0)
+        x = torch.tensor(env.get_observation(), device=agent.device).unsqueeze(0)
         self.assertTrue(torch.equal(agent.net(x), other.net(x)))
 
 

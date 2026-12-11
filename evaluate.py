@@ -9,7 +9,7 @@ import os
 import random
 import time
 
-from agents.loading import load_agent
+from agents.loading import LEARNERS, load_agent
 from agents.training import evaluate
 from td.env import TowerDefenseEnv
 
@@ -45,6 +45,12 @@ def main():
     parser.add_argument("--see-waves", action="store_true", help="for models trained with it")
     parser.add_argument("--label", default=None, help="name in the results file")
     parser.add_argument("--rollouts", type=int, default=1, help="planner: games per action")
+    parser.add_argument("--candidates", type=int, default=3,
+                        help="planner: how many moves it tries before every move")
+    parser.add_argument("--base", choices=LEARNERS, default="ppo",
+                        help="planner: which kind of agent --model is")
+    parser.add_argument("--test-seed", type=int, default=1000,
+                        help="another number = other random maps and waves")
     args = parser.parse_args()
 
     label = args.label
@@ -52,20 +58,25 @@ def main():
         label = args.agent
         if args.model is not None:
             label = os.path.splitext(os.path.basename(args.model))[0]
-            if args.agent == "planner":  # not the same name as the PPO model alone
+            if args.agent == "planner":  # not the same name as the model alone
                 label = "planner_" + label
                 if args.rollouts > 1:
                     label += "_rollouts" + str(args.rollouts)
+                if args.candidates != 3:
+                    label += "_candidates" + str(args.candidates)
     if args.see_waves:
         args.random_waves = True
     if args.random_waves:
         label += " (random waves)"
+    if args.test_seed != 1000:
+        label += " (test seed " + str(args.test_seed) + ")"
     for map_name in args.maps:
         random.seed(0)
-        # seed 1000: the same test maps (and waves) for every agent
-        env = TowerDefenseEnv(map_name, seed=1000, random_waves=args.random_waves,
+        # the same test maps (and waves) for every agent
+        env = TowerDefenseEnv(map_name, seed=args.test_seed, random_waves=args.random_waves,
                               see_waves=args.see_waves)
-        agent = load_agent(args.agent, env, args.model, args.rollouts)
+        agent = load_agent(args.agent, env, args.model, args.rollouts, args.candidates,
+                           args.base)
         result = evaluate(env, agent, args.games)
         print(f"{label:28s} {map_name:7s} wins {result['win_rate']:4.0%}  "
               f"score {result['score']:6.1f}  waves {result['waves']:3.1f}  "

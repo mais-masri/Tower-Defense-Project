@@ -4,7 +4,7 @@
 #   2. for each one, copy the game, make that move in the copy, and let the base
 #      agent play the copy to the end (a few times with random waves, see below)
 #   3. make the move whose copies ended with the most reward on average
-# This is "control via Monte-Carlo simulation" from the planning lecture (lesson 7).
+# This is "control via Monte-Carlo simulation" from the planning lecture (lecture 8).
 # The base agent learned without knowing the rules (model-free). The planner uses the
 # real rules of the game to look ahead (model-based), so it can fix the base agent's
 # mistakes, at the price of playing many games in its head for every move.

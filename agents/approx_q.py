@@ -1,25 +1,42 @@
 # Approximate Q-learning with a linear model over hand made features.
 #   Q(s, a) = w . f(s, a)
-#   diff    = r + gamma * max Q(s', a') - Q(s, a)
-#   w_i    += alpha * diff * f_i(s, a)
+#   target  = r + gamma * max Q_target(s', a')
+#   w moves to make (target - Q(s, a))^2 smaller, on a random batch of old steps
+#
+# Two ideas from DQN keep the learning stable: a replay buffer (random batches of old
+# steps) and a target copy of the weights that only changes every target_every steps.
+# Without them the play changed completely from one game to the next.
 
 import json
 import random
 
-from agents.features import all_features
+import numpy as np
+
+from agents.features import FEATURE_NAMES, all_features
 
 
 class ApproxQAgent:
-    def __init__(self, alpha=0.05, gamma=0.95, eps_start=1.0, eps_end=0.05,
-                 eps_episodes=500, reward_scale=0.1):
-        self.alpha = alpha
+    def __init__(self, lr=0.003, gamma=0.95, batch_size=32, buffer_size=10000, warmup=500,
+                 target_every=500, eps_start=1.0, eps_end=0.05, eps_episodes=500,
+                 reward_scale=0.1):
+        self.lr = lr
         self.gamma = gamma
+        self.batch_size = batch_size
+        self.buffer_size = buffer_size
+        self.warmup = warmup
+        self.target_every = target_every
         self.eps_start = eps_start
         self.eps_end = eps_end
         self.eps_episodes = eps_episodes
         self.reward_scale = reward_scale  # wave rewards go up to about 30
         self.episodes = 0
-        self.weights = {}
+        self.steps = 0
+        self.updates = 0
+        self.w = np.zeros(len(FEATURE_NAMES))
+        self.target_w = self.w.copy()
+        self.grad_mean = np.zeros(len(FEATURE_NAMES))    # for the Adam step
+        self.grad_square = np.zeros(len(FEATURE_NAMES))
+        self.buffer = []
         self.cache_game = None
         self.cache_id = None
         self.cache = None
@@ -28,59 +45,78 @@ class ApproxQAgent:
         progress = min(1.0, self.episodes / self.eps_episodes)
         return self.eps_start + progress * (self.eps_end - self.eps_start)
 
-    def features(self, env):
-        # the features of the current state, worked out once per state
+    def feature_table(self, env):
+        # (legal actions, one row of features per action), worked out once per state
         # the same version number can come up in another game, so check the game too
         if self.cache_game is not env or self.cache_id != env.version:
-            self.cache = all_features(env)
+            features = all_features(env)
+            rows = []
+            for action in features:
+                rows.append([features[action].get(name, 0.0) for name in FEATURE_NAMES])
+            self.cache = list(features), np.array(rows, dtype=np.float32)
             self.cache_game = env
             self.cache_id = env.version
         return self.cache
 
-    def q_value(self, features):
-        total = 0.0
-        for name in features:
-            if name in self.weights:
-                total += self.weights[name] * features[name]
-        return total
+    def features(self, env):
+        actions, rows = self.feature_table(env)
+        return dict(zip(actions, rows))
 
-    def best(self, env):
-        best_action = None
-        best_q = None
-        all_actions = self.features(env)
-        for action in all_actions:
-            q = self.q_value(all_actions[action])
-            if best_q is None or q > best_q:
-                best_q = q
-                best_action = action
-        return best_action, best_q
+    def q_value(self, features):
+        return float(features @ self.w)
 
     def act(self, env, obs=None, greedy=False):
         if not greedy and random.random() < self.epsilon():
             return random.choice(env.legal_actions())
-        action, q = self.best(env)
-        return action
+        actions, rows = self.feature_table(env)
+        return actions[int(np.argmax(rows @ self.w))]
 
     def update(self, features, reward, env, done):
         # features of the action taken; env is already in the next state
-        target = reward * self.reward_scale
+        next_rows = None
         if not done:
-            action, best_q = self.best(env)
-            target += self.gamma * best_q
-        diff = target - self.q_value(features)
-        for name in features:
-            old = 0.0
-            if name in self.weights:
-                old = self.weights[name]
-            self.weights[name] = old + self.alpha * diff * features[name]
+            next_rows = self.feature_table(env)[1]
+        step = (features, reward * self.reward_scale, next_rows)
+        if len(self.buffer) < self.buffer_size:
+            self.buffer.append(step)
+        else:
+            self.buffer[self.steps % self.buffer_size] = step  # overwrite the oldest
+        self.steps += 1
+        if self.steps >= self.warmup:
+            self.train_step()
+        if self.steps % self.target_every == 0:
+            self.target_w = self.w.copy()
+
+    def train_step(self):
+        rows = []
+        targets = []
+        for i in np.random.randint(0, len(self.buffer), self.batch_size):
+            features, target, next_rows = self.buffer[i]
+            if next_rows is not None:
+                target += self.gamma * (next_rows @ self.target_w).max()
+            rows.append(features)
+            targets.append(target)
+        rows = np.stack(rows)
+        diff = np.array(targets) - rows @ self.w
+        self.adam_step(-(rows.T @ diff) / self.batch_size)
+
+    def adam_step(self, grad):
+        self.updates += 1
+        self.grad_mean = 0.9 * self.grad_mean + 0.1 * grad
+        self.grad_square = 0.999 * self.grad_square + 0.001 * grad ** 2
+        mean = self.grad_mean / (1 - 0.9 ** self.updates)
+        square = self.grad_square / (1 - 0.999 ** self.updates)
+        self.w = self.w - self.lr * mean / (np.sqrt(square) + 1e-8)
 
     def end_episode(self):
         self.episodes += 1
 
     def save(self, path):
         with open(path, "w") as f:
-            json.dump(self.weights, f, indent=2)
+            json.dump(dict(zip(FEATURE_NAMES, self.w.tolist())), f, indent=2)
 
     def load(self, path):
         with open(path) as f:
-            self.weights = json.load(f)
+            weights = json.load(f)
+        self.w = np.array([weights[name] for name in FEATURE_NAMES])
+        self.target_w = self.w.copy()

@@ -6,7 +6,7 @@ import unittest
 
 from agents.approx_q import ApproxQAgent
 from agents.baselines import GreedyAgent, RandomAgent
-from agents.features import all_features, readiness
+from agents.features import FEATURE_NAMES, all_features, readiness
 from td.enemies import WAVES
 from td.env import TowerDefenseEnv
 from td.legal import TOWER
@@ -44,10 +44,23 @@ class TestFeatures(unittest.TestCase):
 
     def test_q_learning_update_moves_towards_the_target(self):
         env = TowerDefenseEnv("open")
-        agent = ApproxQAgent(alpha=0.5)
-        features = {"start": 1.0}
+        agent = ApproxQAgent(warmup=1)
+        features = agent.features(env)[env.start_action]
         agent.update(features, 10.0, env, True)
-        self.assertGreater(agent.weights["start"], 0.0)
+        self.assertGreater(agent.q_value(features), 0.0)
+
+    def test_q_learning_target_weights_wait(self):
+        env = TowerDefenseEnv("open")
+        agent = ApproxQAgent(warmup=1, target_every=2)
+        features = agent.features(env)[env.start_action]
+        agent.update(features, 10.0, env, True)
+        self.assertEqual(abs(agent.target_w).sum(), 0.0)
+        agent.update(features, 10.0, env, True)
+        self.assertEqual(agent.target_w.tolist(), agent.w.tolist())
+
+    def test_every_feature_has_a_weight(self):
+        for row in all_features(TowerDefenseEnv("open")).values():
+            self.assertLessEqual(set(row), set(FEATURE_NAMES))
 
 
 if __name__ == "__main__":
