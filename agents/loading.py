@@ -38,14 +38,15 @@ def new_agent(kind, env, episodes, double_dqn=True, small_dqn=False):
     raise ValueError("unknown learning agent: " + kind)
 
 
-def load_agent(kind, env, path=None, rollouts=1):
+def load_agent(kind, env, path=None, rollouts=1, candidates=3):
     if kind == "random":
         return RandomAgent()
     if kind == "greedy":
         return GreedyAgent()
     if kind == "planner":
         # plans on top of a trained PPO agent, path = that agent's model
-        return PlannerAgent(load_agent("ppo", env, path), rollouts=rollouts)
+        return PlannerAgent(load_agent("ppo", env, path), candidates=candidates,
+                            rollouts=rollouts)
     if path is None:
         path = model_path(kind, env.map_name)
     if not os.path.exists(path):

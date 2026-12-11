@@ -11,6 +11,14 @@ written strategy (and you can play it yourself):
 4. **Planner**: PPO plus look-ahead, it tries its best moves in a copy of the game
    before choosing (control by Monte-Carlo simulation)
 
+> **Disclosure:** the code in this repository was written with the help of Claude (an AI
+> assistant), with the lecturer's approval.
+
+![greedy against the planner](results/greedy_vs_planner.gif)
+
+*The same random map, never seen in training. Left: the greedy strategy loses in wave 8.
+Right: the planner builds one long corridor and wins without losing a life. On 100 random
+maps greedy wins 14% and the planner 89% (this is the first of them that greedy loses).*
 
 | PPO (learned) | greedy strategy (hand written) |
 |---|---|
@@ -26,13 +34,14 @@ The question behind the project: **can RL learn to adapt, or does it only memori
 | setting | greedy (hand written) | best learned agent |
 |---|---|---|
 | one fixed map, fixed waves | 0% wins | DQN and PPO: 100% on 2 of 3 seeds (a memorized perfect build) |
-| a new random map every game | 14% | PPO: **51%**, planner on PPO: **79%** |
+| a new random map every game | 14% | PPO: **51%**, planner on PPO: **89%** |
 | hard mode: new map *and* new enemies every game | 14% | none beat it: planner on PPO 10% |
 
 - With fixed waves the networks find perfect defenses that the hand written rule
   never finds, and PPO trained on random maps carries its strategy to new maps.
 - Looking ahead with the rules of the game (the planner) on top of PPO raises the
-  win rate on new maps from 51% to 79%.
+  win rate on new maps from 51% to 79% when it tries 3 moves, and to 89% when it
+  tries 10.
 - When the enemies change every game, no learned agent beat the simple rule, not even
   with a preview of all the waves to come. We report this negative result and what
   we think causes it (results 6 and 7).
@@ -83,8 +92,8 @@ Watch an agent:
 
 ```
 python play.py --agent greedy --map rocks
-python play.py --agent ppo --map open
-python play.py --agent dqn --map random --games 3
+python play.py --agent ppo --model models/experiments/ppo_open_seed2.pt --map open
+python play.py --agent dqn --model models/experiments/dqn_random_long_seed1.pt --map random --games 3
 python play.py --agent ppo --model models/experiments/ppo_random_seed0.pt --map random --thoughts
 python play.py --agent planner --model models/experiments/ppo_random_seed0.pt --map random
 ```
@@ -110,13 +119,15 @@ python train.py --agent ppo --map random --episodes 10000 --random-waves --name 
 python evaluate.py --agent planner --model models/my_agent.pt --maps random open unseen --random-waves
 ```
 
+The last command needs the model that the command before it trains.
+
 Train and test:
 
 ```
 python train.py --agent ppo --map open --episodes 3000
 python train.py --agent dqn --map random --episodes 6000 --extra-tests unseen
 python evaluate.py --agent greedy --maps open rocks unseen random
-python heatmaps.py --agent ppo --map open
+python heatmaps.py --agent ppo --model models/experiments/ppo_open_seed2.pt --map open
 python run_experiments.py        # every experiment with 3 seeds (many hours)
 python summarize.py              # results table and charts
 python -m unittest -v
@@ -202,7 +213,7 @@ probability 0.
 | approximate Q-learning | value based RL, linear | Q(s, a) = w · f(s, a), with features we designed |
 | DQN | value based RL, deep | a convolutional network on the whole board, replay buffer, target network, double DQN |
 | PPO | policy based RL, deep | an actor-critic network with the same body as DQN, clipped updates, GAE |
-| planner | model-based planning | before every move: copy the game, try PPO's 3 favourite moves, let PPO play each copy to the end, keep the move with the most reward |
+| planner | model-based planning | before every move: copy the game, try PPO's favourite moves (3, or more with `--candidates`), let PPO play each copy to the end, keep the move with the most reward |
 
 Every method is from the course: the MDP and the Bellman equation (lessons 1–3),
 Monte Carlo and multi-step TD returns (lesson 4), ε-greedy and Q-learning (lesson 5),
@@ -348,7 +359,8 @@ gradients clipped at 0.5 (`agents/ppo.py`, `agents/ppo_math.py`).
 PPO and DQN are **model-free**: they never use the rules of the game, only the
 rewards. But we *have* the rules, so we can look ahead. Before every move the planner:
 
-1. takes the 3 moves the trained PPO policy likes most,
+1. takes the 3 moves the trained PPO policy likes most (`--candidates` in
+   `evaluate.py` changes how many),
 2. for each one, copies the game, makes the move in the copy, and lets PPO play the
    copy to the end (a *rollout*),
 3. makes the move whose copy ended with the most reward.
@@ -358,7 +370,8 @@ never worse than PPO at choosing between those moves, as far as the copies are r
 It is the "control by Monte-Carlo simulation" of lesson 7, with PPO as the simulation
 policy and one simulated game per move: a learned policy suggests moves and a search
 with the real rules checks them. The price is time: about 75 games in its
-head per real game (about 15 seconds instead of 0.2).
+head per real game (about 15 seconds instead of 0.2), and it grows with the number of
+moves it tries.
 
 **What the planner may know.** With random waves a player only sees the next wave.
 So in its copies the planner keeps the real next wave and draws new random waves for
@@ -499,12 +512,25 @@ training. Same 100 new random maps as in result 2:
 |---|---|---|---|---|
 | greedy | 14% | 69 | 0% | 0% |
 | PPO | 51% ± 7 | 83 ± 3 | all 3 seeds | 1 of 3 seeds |
-| **planner (PPO + look-ahead)** | **79% ± 8** | **103 ± 3** | all 3 seeds | **2 of 3 seeds** |
+| planner, tries 3 moves | 79% ± 8 | 103 ± 3 | all 3 seeds | 2 of 3 seeds |
+| planner, tries 5 moves | 85% ± 10 | 107 ± 3 | all 3 seeds | 2 of 3 seeds |
+| **planner, tries 10 moves** | **89% ± 8** | **109 ± 3** | all 3 seeds | 2 of 3 seeds |
 
-Looking ahead raises the win rate from 51% to 79%, and every seed improved (53 → 87,
+Looking ahead with 3 moves raises the win rate from 51% to 79%, and every seed improved (53 → 87,
 56 → 78, 43 → 71). PPO's policy is a good guide to which moves are worth trying, and
 the simulation catches its mistakes. The price is time: the planner plays about 75
 games in its head per real game, so one game takes about 15 seconds instead of 0.2.
+
+**Trying more moves helps.** With 10 moves instead of 3 the planner wins 89%, again
+better with every seed (87 → 98, 78 → 85, 71 → 83), so a better move is sometimes outside
+PPO's first 3. The gain gets smaller (+6 points from 3 to 5 moves, +4 from 5 to 10)
+while the time keeps growing: 10 moves took about 3 times as long as 3. Two limits: the
+seed that loses the unseen map still loses it with 10 moves, and the three settings were
+compared on the same 100 test maps, so the 89% may be a little optimistic.
+
+```
+python evaluate.py --agent planner --model models/experiments/ppo_random_seed0.pt --maps random --candidates 10
+```
 
 This is control by Monte-Carlo simulation (lesson 7): a learned policy suggests moves,
 and simulations with the real rules check them. It only works because we have a
@@ -524,7 +550,7 @@ so the agent cannot learn one build by heart. 100 test games, 3 seeds:
 | planner (that PPO + look-ahead) | 9% ± 5 (5 / 14 / 9) | 56 | 10% ± 5 (6 / 16 / 9) | 64 |
 
 This is a negative result, and we report it as one. With fixed waves PPO and DQN
-win every game on the open map; with random waves none of them beats the simple
+win the open map on 2 of 3 seeds; with random waves none of them beats the simple
 greedy rule on average. The best single seeds (DQN 19%, planner 16%) are within the
 noise of greedy. The PPO trained on random maps and random waves won 0% on the
 unseen map.
@@ -584,7 +610,7 @@ waves that change every game the reward is too noisy for that.
 4. With good features and stable updates, a linear model with 15 weights scores better
    than the hand written rule, but only the networks find perfect defenses.
 5. Learning and planning work best together: PPO alone wins 51% of new maps, PPO plus
-   a short look-ahead with the game rules wins 79%.
+   a look-ahead with the game rules wins 79% when it tries 3 moves and 89% with 10.
 6. When the enemies change every game (hard mode), no learned agent beat the greedy
    rule, even when it could see all the waves to come, and the look-ahead did not
    change that (planner 10% against greedy's 14% on new random maps). With waves that
@@ -624,10 +650,12 @@ What our project adds:
 ## What we would do next
 
 1. **A better planner.** It now imagines one random future per move (ignoring the
-   `--see-waves` preview) and tries only 3 moves, each played to the end of the game. Averaging over several imagined futures
+   `--see-waves` preview) and plays every move it tries to the end of the game. Averaging over several imagined futures
    would pick moves that are good *on average*, not good for one lucky draw. Stopping
    each copy after the next wave and using the critic's value for the rest would make
-   every check much cheaper, so it could try more moves. This needs no new training.
+   every check much cheaper, so it could try more moves in the same time (with fixed waves, trying 10 instead of 3
+   already helps, see result 5; we did not test that in hard mode). This needs no new
+   training.
 2. **Longer training in hard mode.** The reward is very noisy when the waves change,
    and 10,000 games on a CPU is a small budget for PPO.
 3. **More seeds and longer tests** for the results that are close to the noise.
@@ -662,7 +690,7 @@ agents/
 train.py, evaluate.py, play.py, human_play.py
 experiment_list.py, run_experiments.py   every training run and how to run it
 run_evaluations.py   every test of results/evaluations.json (the planner)
-summarize.py, charts.py, heatmaps.py, make_gif.py, learning_check.py
+summarize.py, charts.py, heatmaps.py, make_gif.py, compare_gif.py, learning_check.py
 tests/               unit tests for the game, the agents and the learning
 models/experiments/  the trained model of every run
 results/             charts, heat maps, gifs, and the results of every run

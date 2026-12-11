@@ -833,7 +833,7 @@ the simulation policy, K simulated games per action (`rollouts`, 1 by default), 
 version):
 
 1. Ask the trained PPO policy for its **3 favourite** legal actions. The policy prunes
-   217 actions down to 3 worth checking.
+   217 actions down to 3 worth checking. `--candidates` in `evaluate.py` changes the 3.
 2. For each one: **copy the game**, make that move in the copy, then let PPO play the
    copy to the end (the **rollout**) and add up the reward. With random waves this is
    done K times, each time with other imagined future waves.
@@ -847,7 +847,7 @@ version):
 This is **policy improvement** by search: the planner is at least as good as its base
 policy if the rollouts are realistic, because it only switches from the policy's first
 choice when a simulation shows something better. The price is time: about 75 games
-simulated per real game.
+simulated per real game with 3 candidates, and more when it tries more moves.
 
 **Information leakage.** A planner must only use what a player could know. With random
 waves, a player sees only the next wave. If the copies use the *real* future waves, the
@@ -862,7 +862,7 @@ rest.
 - [`act`, L65–87](https://github.com/AhmadKais/tower-defense-rl/blob/main/agents/planner.py#L65-L87):
   the 3 steps above. The candidates come from
   [`raw_scores` and `best_actions`](https://github.com/AhmadKais/tower-defense-rl/blob/main/agents/scores.py#L15-L63)
-  (PPO's probabilities, the 3 highest).
+  (PPO's probabilities, the 3 highest by default).
 - [`copy_game`, L47–53](https://github.com/AhmadKais/tower-defense-rl/blob/main/agents/planner.py#L47-L53):
   `copy.deepcopy` of the whole environment. The drawing callback is taken off first
   because it can't be copied.
@@ -871,7 +871,7 @@ rest.
 - [`imagine_waves`, L34–45](https://github.com/AhmadKais/tower-defense-rl/blob/main/agents/planner.py#L34-L45):
   the fix for the leak. Fixed waves are part of the rules, so they are kept. With
   random waves: the real waves up to `env.wave`, new draws after that. The same K
-  draws are used for all 3 candidates of one move, so they are compared on the same
+  draws are used for all candidates of one move, so they are compared on the same
   imagined futures (a fair comparison).
 - [L30–32](https://github.com/AhmadKais/tower-defense-rl/blob/main/agents/planner.py#L30-L32):
   the planner's random generator uses a *text* seed, because a number could be the same
@@ -885,8 +885,20 @@ imagined waves.
 
 ### Results
 
-On random maps with fixed waves: PPO 51% → **planner 79%**, every seed improved. In
-hard mode it raised PPO from 5% to 10% on new random maps, still below greedy's 14%:
+On random maps with fixed waves (average of 3 seeds, 100 new maps each):
+
+| agent | wins | single seeds | score |
+|---|---|---|---|
+| PPO | 51% | 53 / 56 / 43 | 83 |
+| planner, 3 candidates | 79% | 87 / 78 / 71 | 103 |
+| planner, 5 candidates | 85% | 96 / 83 / 76 | 107 |
+| **planner, 10 candidates** | **89%** | 98 / 85 / 83 | 109 |
+
+More candidates help because a better move is sometimes outside PPO's first 3. The gain
+gets smaller each time, and 10 candidates take about 3 times as long as 3. The settings
+were compared on the same 100 test maps, so the 89% may be a little optimistic.
+
+In hard mode (with 3 candidates) it raised PPO from 5% to 10% on new random maps, still below greedy's 14%:
 the look-ahead can only fix so much when the policy it builds on is weak.
 
 <details><summary>Questions</summary>
@@ -897,7 +909,11 @@ the look-ahead can only fix so much when the policy it builds on is weak.
 2. Why does a better policy make a better planner?
    *Answer:* the planner only tries the moves the policy likes most and uses the policy
    in the rollouts. A bad policy suggests bad candidates and plays the rollouts badly.
-3. What was the leak and how was it fixed?
+3. Why does trying 10 moves work better than 3, and why not try all of them?
+   *Answer:* the best move can be one PPO ranks 4th to 10th, and the simulation finds it.
+   But every extra candidate costs one more simulated game per move, and moves PPO ranks
+   low are rarely good, so the gain shrinks while the time grows.
+4. What was the leak and how was it fixed?
    *Answer:* the copies used the real future waves. Now the waves after the next one are
    drawn again at random, and a test checks it.
 </details>
@@ -953,6 +969,7 @@ the look-ahead can only fix so much when the policy it builds on is weak.
 | [`play.py`](https://github.com/AhmadKais/tower-defense-rl/blob/main/play.py) | watch an agent play; `--thoughts` shows what it thinks of every cell |
 | [`human_play.py`](https://github.com/AhmadKais/tower-defense-rl/blob/main/human_play.py) | play yourself (left click wall, right click tower, space starts the wave); `--coach` gives PPO hints |
 | [`make_gif.py`](https://github.com/AhmadKais/tower-defense-rl/blob/main/make_gif.py) | records the GIFs in the README |
+| `compare_gif.py` | records greedy and the planner side by side on the same test map |
 
 "What the agent thinks" comes from [`agents/scores.py`](https://github.com/AhmadKais/tower-defense-rl/blob/main/agents/scores.py):
 PPO's probabilities, DQN's and approximate Q-learning's Q-values, or greedy's gain per
@@ -1020,6 +1037,6 @@ ahead and can't plan a corridor. Approximate Q-learning is linear and can't eith
 and PPO use a convolutional network over the whole board and find perfect defenses on a
 fixed map. PPO trained on random maps carries its strategy to new maps (51% against
 14%). Planning with the game as a model (control by Monte-Carlo simulation, lesson 7)
-raises that to 79%. When the enemies change every game, no learned agent beat greedy,
+raises that to 79% when it tries 3 moves, and to 89% with 10. When the enemies change every game, no learned agent beat greedy,
 not even with a preview of all the waves to come: the reward gets too noisy for our
 training budget, and we report that as a negative result.

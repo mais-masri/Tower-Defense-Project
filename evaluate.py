@@ -45,6 +45,8 @@ def main():
     parser.add_argument("--see-waves", action="store_true", help="for models trained with it")
     parser.add_argument("--label", default=None, help="name in the results file")
     parser.add_argument("--rollouts", type=int, default=1, help="planner: games per action")
+    parser.add_argument("--candidates", type=int, default=3,
+                        help="planner: how many moves it tries before every move")
     args = parser.parse_args()
 
     label = args.label
@@ -56,6 +58,8 @@ def main():
                 label = "planner_" + label
                 if args.rollouts > 1:
                     label += "_rollouts" + str(args.rollouts)
+                if args.candidates != 3:
+                    label += "_candidates" + str(args.candidates)
     if args.see_waves:
         args.random_waves = True
     if args.random_waves:
@@ -65,7 +69,7 @@ def main():
         # seed 1000: the same test maps (and waves) for every agent
         env = TowerDefenseEnv(map_name, seed=1000, random_waves=args.random_waves,
                               see_waves=args.see_waves)
-        agent = load_agent(args.agent, env, args.model, args.rollouts)
+        agent = load_agent(args.agent, env, args.model, args.rollouts, args.candidates)
         result = evaluate(env, agent, args.games)
         print(f"{label:28s} {map_name:7s} wins {result['win_rate']:4.0%}  "
               f"score {result['score']:6.1f}  waves {result['waves']:3.1f}  "

@@ -28,6 +28,11 @@ def evaluation_list():
         tests["planner_ppo_random_seed" + s] = [
             "--agent", "planner", "--model", M + "ppo_random_seed" + s + ".pt",
             "--maps", "open", "unseen", "random"]
+        # the same, but the planner tries more moves than the usual 3
+        for candidates in ["5", "10"]:
+            tests["planner_ppo_random_seed" + s + "_candidates" + candidates] = [
+                "--agent", "planner", "--model", M + "ppo_random_seed" + s + ".pt",
+                "--candidates", candidates, "--maps", "open", "unseen", "random"]
         # result 6: the planner on PPO trained in hard mode from scratch
         tests["planner hard seed" + s] = [
             "--agent", "planner", "--model", M + "ppo_random_waves_seed" + s + ".pt",

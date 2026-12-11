@@ -101,6 +101,42 @@
     "waves": 8.0,
     "win_rate": 1.0
   },
+  "planner_ppo_random_seed0_candidates10 on open": {
+    "lives": 10.0,
+    "score": 118.0,
+    "waves": 8.0,
+    "win_rate": 1.0
+  },
+  "planner_ppo_random_seed0_candidates10 on random": {
+    "lives": 7.98,
+    "score": 112.69,
+    "waves": 8.0,
+    "win_rate": 0.98
+  },
+  "planner_ppo_random_seed0_candidates10 on unseen": {
+    "lives": 8.0,
+    "score": 112.0,
+    "waves": 8.0,
+    "win_rate": 1.0
+  },
+  "planner_ppo_random_seed0_candidates5 on open": {
+    "lives": 10.0,
+    "score": 118.0,
+    "waves": 8.0,
+    "win_rate": 1.0
+  },
+  "planner_ppo_random_seed0_candidates5 on random": {
+    "lives": 7.05,
+    "score": 109.85,
+    "waves": 7.98,
+    "win_rate": 0.96
+  },
+  "planner_ppo_random_seed0_candidates5 on unseen": {
+    "lives": 4.0,
+    "score": 102.0,
+    "waves": 8.0,
+    "win_rate": 1.0
+  },
   "planner_ppo_random_seed1 on open": {
     "lives": 10.0,
     "score": 118.0,
@@ -119,6 +155,42 @@
     "waves": 8.0,
     "win_rate": 1.0
   },
+  "planner_ppo_random_seed1_candidates10 on open": {
+    "lives": 10.0,
+    "score": 118.0,
+    "waves": 8.0,
+    "win_rate": 1.0
+  },
+  "planner_ppo_random_seed1_candidates10 on random": {
+    "lives": 6.84,
+    "score": 108.29,
+    "waves": 7.95,
+    "win_rate": 0.85
+  },
+  "planner_ppo_random_seed1_candidates10 on unseen": {
+    "lives": 6.0,
+    "score": 108.0,
+    "waves": 8.0,
+    "win_rate": 1.0
+  },
+  "planner_ppo_random_seed1_candidates5 on open": {
+    "lives": 10.0,
+    "score": 118.0,
+    "waves": 8.0,
+    "win_rate": 1.0
+  },
+  "planner_ppo_random_seed1_candidates5 on random": {
+    "lives": 6.11,
+    "score": 106.78,
+    "waves": 7.97,
+    "win_rate": 0.83
+  },
+  "planner_ppo_random_seed1_candidates5 on unseen": {
+    "lives": 5.0,
+    "score": 105.0,
+    "waves": 8.0,
+    "win_rate": 1.0
+  },
   "planner_ppo_random_seed2 on open": {
     "lives": 10.0,
     "score": 118.0,
@@ -134,6 +206,42 @@
   "planner_ppo_random_seed2 on unseen": {
     "lives": 0.0,
     "score": 42.0,
+    "waves": 6.0,
+    "win_rate": 0.0
+  },
+  "planner_ppo_random_seed2_candidates10 on open": {
+    "lives": 10.0,
+    "score": 118.0,
+    "waves": 8.0,
+    "win_rate": 1.0
+  },
+  "planner_ppo_random_seed2_candidates10 on random": {
+    "lives": 6.19,
+    "score": 107.3,
+    "waves": 7.98,
+    "win_rate": 0.83
+  },
+  "planner_ppo_random_seed2_candidates10 on unseen": {
+    "lives": 0.0,
+    "score": 52.0,
+    "waves": 6.0,
+    "win_rate": 0.0
+  },
+  "planner_ppo_random_seed2_candidates5 on open": {
+    "lives": 10.0,
+    "score": 118.0,
+    "waves": 8.0,
+    "win_rate": 1.0
+  },
+  "planner_ppo_random_seed2_candidates5 on random": {
+    "lives": 5.36,
+    "score": 104.41,
+    "waves": 7.96,
+    "win_rate": 0.76
+  },
+  "planner_ppo_random_seed2_candidates5 on unseen": {
+    "lives": 0.0,
+    "score": 52.0,
     "waves": 6.0,
     "win_rate": 0.0
   },
