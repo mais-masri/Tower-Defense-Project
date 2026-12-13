@@ -13,7 +13,7 @@ from agents.loading import load_agent
 from agents.scores import agent_thoughts
 from td.env import TowerDefenseEnv
 from td.legal import START
-from td.render import GameView
+from graphics.window import GameView
 
 
 def main():
@@ -27,6 +27,9 @@ def main():
     parser.add_argument("--random-waves", action="store_true", help="a new mix of enemies every game")
     parser.add_argument("--see-waves", action="store_true", help="for models trained with it")
     parser.add_argument("--seed", type=int, default=None)
+    parser.add_argument("--theme", default=None,
+                        choices=["medieval", "classic", "simple", "fantasy", "museum", "siege", "siege_sunset"],
+                        help="the look of the game (default: siege)")
     args = parser.parse_args()
 
     if args.seed is not None:
@@ -35,7 +38,7 @@ def main():
     env = TowerDefenseEnv(args.map, seed=args.seed, random_waves=random_waves,
                           see_waves=args.see_waves)
     agent = load_agent(args.agent, env, args.model)
-    view = GameView(env, fps=args.fps, title="Tower defense - " + args.agent)
+    view = GameView(env, fps=args.fps, title="Tower defense - " + args.agent, theme=args.theme)
     env.on_tick = view.on_tick
 
     for game in range(1, args.games + 1):
@@ -65,8 +68,7 @@ def main():
             result = "lost"
         print(f"game {game}: {result}, waves {env.wave}, lives {env.lives}, score {env.score:.0f}")
         view.message = f"game {game}: {result}"
-        view.draw()
-        view.wait(1500)
+        view.linger(2500)
     view.close()
 
 

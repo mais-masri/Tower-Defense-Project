@@ -14,7 +14,7 @@ import pygame
 from PIL import Image
 
 from agents.loading import load_agent
-from td.drawing import CELL, ENEMY_COLORS, draw_board, draw_wave
+from graphics.simple import CELL, ENEMY_COLORS, draw_board, draw_wave
 from td.env import TowerDefenseEnv
 from td.legal import START
 

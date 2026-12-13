@@ -108,6 +108,12 @@ it, 100 = its choice), and the yellow ring is the move it makes. T turns it on a
 
 ![what DQN thinks](results/thoughts_dqn.png)
 
+The window uses the realistic "siege" look by default (wizards and archers on stone
+towers, goblins, raiders and trolls, a castle as the base). It is only the drawing: every
+tower is the same tower of the rules. The first start draws the pictures once, in about
+half a minute. `--theme simple` gives plain shapes; `medieval`, `classic`, `fantasy`,
+`museum` and `siege_sunset` are other looks.
+
 Play with a coach, a trained PPO agent that shows where it would build:
 
 ```
@@ -749,9 +755,6 @@ td/                  the game
   observation.py     the board layers the networks see
   grid.py            the board: blocked cells, the path, action numbers, legal moves
   env.py             the environment: reset, step, waves, rewards
-  render.py          the pygame window (GameView): keys, speed, one frame per draw
-  drawing.py         simple drawing: colored cells, enemies as circles with a health bar,
-                     shots as lines, "what the agent thinks", the text panel
 agents/
   baselines.py       random and greedy
   effects.py, features.py, approx_q.py    approximate Q-learning
@@ -766,12 +769,17 @@ train.py, evaluate.py, play.py, human_play.py
 experiment_list.py, run_experiments.py   every training run and how to run it
 run_evaluations.py   every test of results/evaluations.json (the planner)
 summarize.py, charts.py, heatmaps.py, make_gif.py, compare_gif.py, learning_check.py
+graphics/            only the drawing, nothing in the game or the agents depends on it
+  window.py          the pygame window (GameView): keys, speed, one frame per draw
+  simple.py          simple drawing: colored cells, enemies as circles, shots as lines
+  siege/             the default look: wizards and archers on towers, a castle, trolls
+  medieval/, classic/, fantasy.py, museum.py   other looks (--theme)
 tests/               unit tests for the game, the agents and the learning
 models/experiments/  the trained model of every run
 results/             charts, heat maps, gifs, and the results of every run
 ```
 
-Every Python file is at most about 120 lines. To learn the code, follow
+Every Python file of the game and the agents is at most about 120 lines. To learn the code, follow
 [STUDY_PLAN.md](STUDY_PLAN.md): the files in the order to read them, with questions
 to check yourself. [STUDY_GUIDE.md](STUDY_GUIDE.md) explains the theory behind
 every part (MDPs, BFS, Q-learning, DQN, PPO, planning) with the course lecture it

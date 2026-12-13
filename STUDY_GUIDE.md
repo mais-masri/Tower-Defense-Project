@@ -1029,12 +1029,13 @@ gold, scaled so the best action is 1.
 
 ### The graphics (you don't need them for the theory)
 
-All drawing is in two files and nothing in the rules depends on it. The window gets each
-tick through the `on_tick` callback (Part 2).
-[`td/render.py`](https://github.com/AhmadKais/tower-defense-rl/blob/main/td/render.py)
-is the window (`GameView`: keys, speed, pause), and
-[`td/drawing.py`](https://github.com/AhmadKais/tower-defense-rl/blob/main/td/drawing.py)
-draws with plain pygame shapes: one colored square per cell (grass, path, rock, wall),
+All drawing is in the `graphics/` folder and nothing in the rules depends on it. The
+window gets each tick through the `on_tick` callback (Part 2).
+[`graphics/window.py`](https://github.com/AhmadKais/tower-defense-rl/blob/main/graphics/window.py)
+is the window (`GameView`: keys, speed, pause). The default look is the realistic
+`graphics/siege/` theme; the simplest one,
+[`graphics/simple.py`](https://github.com/AhmadKais/tower-defense-rl/blob/main/graphics/simple.py)
+(`--theme simple`), draws with plain pygame shapes: one colored square per cell (grass, path, rock, wall),
 blue squares for towers, enemies as circles (bigger = tougher) with a health bar, shots
 as yellow lines, and the side panel as plain text.
 Each tick is drawn as 3 frames so the enemies move smoothly between cells.
