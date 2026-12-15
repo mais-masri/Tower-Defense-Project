@@ -82,7 +82,14 @@ below works without training first.
 
 ## Quick start
 
-Play it yourself:
+The easiest way is the menu. It asks what to show (a demo, one agent, or your own game),
+the map, the speed and the look, and starts it:
+
+```
+python demo.py
+```
+
+Or start everything directly. Play it yourself:
 
 ```
 python human_play.py --map open --name your_name
@@ -766,6 +773,7 @@ agents/
   training.py        the play, train and evaluate loops
   loading.py         create, save and load agents
 train.py, evaluate.py, play.py, human_play.py
+demo.py              a menu that asks what to show and starts play.py or human_play.py
 experiment_list.py, run_experiments.py   every training run and how to run it
 run_evaluations.py   every test of results/evaluations.json (the planner)
 summarize.py, charts.py, heatmaps.py, make_gif.py, compare_gif.py, learning_check.py
