@@ -81,7 +81,7 @@ def main():
     random.seed(args.seed)
     env = TowerDefenseEnv(args.map, seed=1000 + args.seed, random_waves=args.random_waves)
     agent = load_agent(args.agent, env, args.model)
-    view = GameView(env, fps=1000, theme=args.theme)
+    view = GameView(env, fps=20, theme=args.theme)  # only shown in the panel, the gif is not timed by it
     recorder = Recorder(view, args.every)
     frames = recorder.frames
     env.on_tick = recorder.on_tick

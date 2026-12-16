@@ -14,6 +14,17 @@ written strategy (and you can play it yourself):
 > **Disclosure:** the code in this repository was written with the help of Claude (an AI
 > assistant), with the lecturer's approval.
 
+| PPO (learned): wins | greedy strategy (hand written): loses |
+|---|---|
+| ![PPO in the siege look](results/siege_ppo.gif) | ![greedy in the siege look](results/siege_greedy.gif) |
+
+*The game in its default "siege" look, the same random map for both. Grey wizards and
+hooded archers on the towers, goblins, raiders and trolls on the road, the castle is the
+base. Left: PPO walls off a long winding road and wins with 9 of 10 lives. Right: greedy
+builds a short road, the enemies reach the castle (every lost life flies to the counter as
+a heart) and it falls in the last wave. Wizards and archers only look different: in the
+rules every tower is the same.*
+
 ![greedy against the planner](results/greedy_vs_planner.gif)
 
 *The same random map, never seen in training. Left: the greedy strategy loses in wave 8.
@@ -69,16 +80,66 @@ The question behind the project: **can RL learn to adapt, or does it only memori
 
 ## Installation
 
-Tested with Python 3.12 on Windows 11. No GPU needed (one is used if there is one).
+Everything runs on a normal computer, no GPU and no internet after the installation.
+Tested with Python 3.12 on Windows 11, from a fresh clone in a new virtual environment.
+
+**1. Install Python 3.12** from [python.org](https://www.python.org/downloads/). On
+Windows, tick "Add python.exe to PATH" in the installer.
+
+**2. Get the code**, with git:
 
 ```
 git clone https://github.com/AhmadKais/tower-defense-rl.git
 cd tower-defense-rl
+```
+
+or without git: on the GitHub page click *Code → Download ZIP*, unzip it and open a
+terminal in the unzipped folder.
+
+**3. Install the packages** in a virtual environment (a private folder of packages for
+this project, so nothing else on the computer changes):
+
+Windows (PowerShell or cmd):
+
+```
+python -m venv venv
+venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
+macOS / Linux:
+
+```
+python3 -m venv venv
+source venv/bin/activate
+pip install -r requirements.txt
+```
+
+This downloads about 800 MB (mostly PyTorch) and takes a few minutes. In a new terminal
+later, only run the `activate` line again before starting the game.
+
+**4. Start it:**
+
+```
+python demo.py
+```
+
+A menu asks what to show, and the game opens in its own window. The very first start
+draws the pictures of the siege look once (about half a minute, the window says
+"painting the pictures"); after that it starts at once.
+
 The trained models of every experiment are in `models/experiments/`, so everything
-below works without training first.
+works without training first.
+
+**If something goes wrong**
+
+- `python` is not found: on Windows use `py` instead of `python`
+  (`py -3.12 -m venv venv`); on macOS / Linux use `python3`.
+- PowerShell says running scripts is disabled when you activate: run
+  `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once, or use cmd instead.
+- `pip install` fails on torch: check that the Python is 3.12 and 64 bit
+  (`python --version`).
+- The window is too big for the screen: `--theme simple` is smaller.
 
 ## Quick start
 
