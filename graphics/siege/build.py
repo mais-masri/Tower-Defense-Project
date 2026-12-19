@@ -8,8 +8,7 @@
 #   - where it is relative to its feet (the anchor), and the lights it gives off
 #   - for towers: where the spell or arrow leaves from
 #
-# Two lights: "day" (a clear spring noon: white light, short shadows, fresh green grass)
-# and "sunset" (low orange sun, long shadows).
+# The light is "day": a clear spring noon, white light, short shadows, fresh green grass.
 
 import json
 import math
@@ -32,22 +31,13 @@ LIGHTS = {
     "day": dict(sun=(1.12, 1.10, 1.04), sky=(0.56, 0.64, 0.80), shadow=(0.32, -0.20), tint=(1.0, 1.0, 1.0),
                 grass=((80, 144, 52), (120, 162, 62), (52, 110, 42)), flowers=4000,
                 dirt=((150, 122, 88), (178, 152, 112))),
-    "sunset": dict(sun=(1.40, 0.92, 0.60), sky=(0.36, 0.40, 0.64), shadow=(1.25, -0.30), tint=(1.15, 0.90, 0.77),
-                   grass=((70, 112, 44), (138, 138, 70), (40, 78, 36)), flowers=11000,
-                   dirt=((128, 98, 66), (160, 128, 88))),
 }
 
 
 def finish(rgb_, light):
-    # the colour grade: a soft film curve; at noon a little more colour, at sunset warm highlights
+    # the colour grade: a soft film curve, with a little more colour for the clear noon
     lum = rgb_.mean(axis=-1, keepdims=True)
-    if light == "day":
-        out = lum + (rgb_ - lum) * 1.12
-    else:
-        out = rgb_ + (np.array([0.05, 0.02, -0.04]) * smooth(0.4, 0.9, lum)
-                      + np.array([-0.02, 0.0, 0.03]) * smooth(0.4, 0.1, lum))
-    if light == "sunset":
-        out = out * 0.82 + lum * 0.18 + np.clip(lum - 0.55, 0, 1) * np.array([0.22, 0.11, 0.0])
+    out = lum + (rgb_ - lum) * 1.12
     out = out / (1 + out * 0.18) * 1.14
     return np.clip(out, 0, 1)
 
@@ -195,7 +185,7 @@ def ground(width, height, light):
     n = np.stack([-gx, gy, np.ones_like(gx)], -1)
     n /= np.linalg.norm(n, axis=-1, keepdims=True)
     lit = np.clip(n @ shapes.SUN, 0, None) / shapes.SUN[2]
-    sun = np.array(LIGHTS[light]["tint"], np.float32)                  # sunset light tints everything
+    sun = np.array(LIGHTS[light]["tint"], np.float32)                  # the colour of the light
     grass = (base * (0.70 + 0.42 * lit[..., None])).clip(0, 1) * sun
 
     pil = Image.fromarray((grass.clip(0, 1) * 255).astype(np.uint8))
@@ -316,7 +306,7 @@ def ready(light):
 if __name__ == "__main__":
     import sys
     import time
-    for light in sys.argv[1:] or ["day", "sunset"]:
+    for light in sys.argv[1:] or ["day"]:
         start = time.time()
         build(light)
         build_ground(light, 12, 9)

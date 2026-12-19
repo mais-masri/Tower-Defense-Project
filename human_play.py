@@ -41,13 +41,10 @@ def main():
     parser.add_argument("--random-waves", action="store_true", help="a new mix of enemies every game")
     parser.add_argument("--seed", type=int, default=None, help="for --map random")
     parser.add_argument("--coach", default=None, help="a PPO model that gives hints")
-    parser.add_argument("--theme", default=None,
-                        choices=["medieval", "classic", "simple", "fantasy", "museum", "siege", "siege_sunset"],
-                        help="the look of the game (default: siege)")
     args = parser.parse_args()
 
     env = TowerDefenseEnv(args.map, seed=args.seed, random_waves=args.random_waves)
-    view = GameView(env, title="Tower defense - your turn", theme=args.theme)
+    view = GameView(env, title="Tower defense - your turn")
     env.on_tick = view.on_tick
     view.message = HELP
     coach = None

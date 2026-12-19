@@ -1,4 +1,4 @@
-# Drawing helpers for the smooth themes (graphics/fantasy.py, graphics/museum.py):
+# Drawing helpers for the siege theme (graphics/siege/theme.py):
 # soft blur, gradients, shaded shapes and noise textures. Everything is drawn at a
 # higher resolution and scaled down, so the edges are smooth.
 

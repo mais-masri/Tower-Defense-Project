@@ -58,7 +58,6 @@ class Recorder:
 
     def on_tick(self, enemies, shots):
         self.ticks += 1
-        self.view.new_tick(enemies, shots)
         if self.ticks % self.every == 0:
             self.view.draw(enemies, shots)
             grab(self.view, self.frames)
@@ -73,15 +72,12 @@ def main():
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--every", type=int, default=3, help="keep every Nth tick of a wave")
     parser.add_argument("--out", default=None)
-    parser.add_argument("--theme", default=None,
-                        choices=["medieval", "classic", "simple", "fantasy", "museum", "siege", "siege_sunset"],
-                        help="the look of the game (default: siege)")
     args = parser.parse_args()
 
     random.seed(args.seed)
     env = TowerDefenseEnv(args.map, seed=1000 + args.seed, random_waves=args.random_waves)
     agent = load_agent(args.agent, env, args.model)
-    view = GameView(env, fps=20, theme=args.theme)  # only shown in the panel, the gif is not timed by it
+    view = GameView(env, fps=20)  # only shown in the panel, the gif is not timed by it
     recorder = Recorder(view, args.every)
     frames = recorder.frames
     env.on_tick = recorder.on_tick

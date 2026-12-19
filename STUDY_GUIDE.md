@@ -1032,12 +1032,11 @@ gold, scaled so the best action is 1.
 All drawing is in the `graphics/` folder and nothing in the rules depends on it. The
 window gets each tick through the `on_tick` callback (Part 2).
 [`graphics/window.py`](https://github.com/AhmadKais/tower-defense-rl/blob/main/graphics/window.py)
-is the window (`GameView`: keys, speed, pause). The default look is the realistic
-`graphics/siege/` theme; the simplest one,
-[`graphics/simple.py`](https://github.com/AhmadKais/tower-defense-rl/blob/main/graphics/simple.py)
-(`--theme simple`), draws with plain pygame shapes: one colored square per cell (grass, path, rock, wall),
-blue squares for towers, enemies as circles (bigger = tougher) with a health bar, shots
-as yellow lines, and the side panel as plain text.
+is the window (`GameView`: keys, speed, pause). The look is the realistic
+`graphics/siege/` theme: wizards and archers on stone towers defend a castle on a clear
+spring noon. The pictures are drawn once by `graphics/siege/build.py` and kept in a cache;
+each frame only pastes them. ([`graphics/simple.py`](https://github.com/AhmadKais/tower-defense-rl/blob/main/graphics/simple.py)
+draws plain shapes and is used only by `compare_gif.py`.)
 Each tick is drawn as 3 frames so the enemies move smoothly between cells.
 
 ### The tests

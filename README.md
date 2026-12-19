@@ -139,7 +139,6 @@ works without training first.
   `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once, or use cmd instead.
 - `pip install` fails on torch: check that the Python is 3.12 and 64 bit
   (`python --version`).
-- The window is too big for the screen: `--theme simple` is smaller.
 
 ## Quick start
 
@@ -176,11 +175,10 @@ it, 100 = its choice), and the yellow ring is the move it makes. T turns it on a
 
 ![what DQN thinks](results/thoughts_dqn.png)
 
-The window uses the realistic "siege" look by default (wizards and archers on stone
-towers, goblins, raiders and trolls, a castle as the base). It is only the drawing: every
-tower is the same tower of the rules. The first start draws the pictures once, in about
-half a minute. `--theme simple` gives plain shapes; `medieval`, `classic`, `fantasy`,
-`museum` and `siege_sunset` are other looks.
+The window uses the realistic "siege" look (wizards and archers on stone towers,
+goblins, raiders and trolls, a castle as the base, on a clear spring noon). It is only the
+drawing: every tower is the same tower of the rules. The first start draws the pictures
+once, in about half a minute.
 
 Play with a coach, a trained PPO agent that shows where it would build:
 
@@ -840,9 +838,9 @@ run_evaluations.py   every test of results/evaluations.json (the planner)
 summarize.py, charts.py, heatmaps.py, make_gif.py, compare_gif.py, learning_check.py
 graphics/            only the drawing, nothing in the game or the agents depends on it
   window.py          the pygame window (GameView): keys, speed, one frame per draw
-  simple.py          simple drawing: colored cells, enemies as circles, shots as lines
-  siege/             the default look: wizards and archers on towers, a castle, trolls
-  medieval/, classic/, fantasy.py, museum.py   other looks (--theme)
+  siege/             the look: wizards and archers on towers, a castle, trolls
+  art.py             drawing helpers for the siege look
+  simple.py          plain shapes, used only by compare_gif.py
 tests/               unit tests for the game, the agents and the learning
 models/experiments/  the trained model of every run
 results/             charts, heat maps, gifs, and the results of every run

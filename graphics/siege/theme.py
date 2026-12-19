@@ -6,11 +6,10 @@
 #   1. the ground: grass with the road cut out where the path goes (redone when it changes)
 #   2. the shadows of everything, multiplied onto the ground
 #   3. everything that stands up, from the back row to the front row
-#   4. the colour grade: cloud shadows, warm sunlight from the top left, darker corners
-#      (and the orange-to-blue evening light for "sunset")
+#   4. the colour grade: cloud shadows, bright noon light, slightly darker corners
 #   5. lights added on top: torches, glowing staffs, spell bolts; then arrows
 #   6. the AI's plan and the side panel
-# Two lights: day.py (a clear spring noon) and sunset.py (evening).
+# day.py makes the one look of the game: a clear spring noon.
 
 import json
 import math
@@ -188,29 +187,18 @@ class Siege:
     def make_grade(self, W, H):
         # what the colour grade does at each pixel: multiply, then add
         yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
-        sunset = self.light == "sunset"
-        clouds = smooth(0.45, 0.75, value_noise(H, W, 210, 33, 3))[..., None] * (0.10 if sunset else 0.07)
+        clouds = smooth(0.45, 0.75, value_noise(H, W, 210, 33, 3))[..., None] * 0.07
         gain = 1 - clouds + clouds * np.array([0.8, 0.86, 1.0])
-        vignette = 0.50 if sunset else 0.12
+        vignette = 0.12
         gain = gain * (1 - vignette * (((xx - W / 2) / W) ** 2 + ((yy - H / 2) / H) ** 2) * 2)[..., None]
         add = np.zeros_like(gain)
-        if not sunset:
-            gain = gain * 1.06                                # a bright, clear day
-        if sunset:
-            sun = np.exp(-(((xx + W * 0.1) / W) ** 2 + ((yy + H * 0.1) / H) ** 2) * 2.5)[..., None]
-            gain = gain * (1 + 0.10 * sun)
-            add = sun * np.array([0.06, 0.04, 0.0])
-            t = np.clip((xx / W) * 0.55 + (yy / H) * 0.45, 0, 1)[..., None]
-            warm = np.array([1.30, 0.92, 0.58]) * (1 - t) + np.array([0.52, 0.56, 0.86]) * t
-            gain = gain * warm * (1.12 - 0.32 * t)
-            add = add + np.exp(-(((xx + W * 0.1) / (W * 0.45)) ** 2 + ((yy + H * 0.2) / (H * 0.6)) ** 2))[..., None] \
-                * np.array([0.42, 0.20, 0.04])
+        gain = gain * 1.06                                    # a bright, clear day
         rng = np.random.default_rng(31)
         for k in range(70):                                   # pollen drifting in the light
             x, y = rng.uniform(0, W), rng.uniform(0, H)
             add[int(y), int(x)] += np.array([0.35, 0.33, 0.26])
         # as pictures for pygame's blend modes; a multiply can only darken, so it holds half
-        # the gain and the result is then doubled (gains go up to about 1.5 at sunset)
+        # the gain and the result is then doubled
         as_surface = lambda a: pygame.surfarray.make_surface(
             (a.transpose(1, 0, 2) * 255).clip(0, 255).astype(np.uint8)).convert()
         self.half_gain = as_surface(gain / 2)
@@ -529,7 +517,6 @@ class Siege:
 
     def lights(self, board, env, towers, cx, cy, sx, sy):
         flicker = lambda seed: 0.8 + 0.2 * math.sin(self.frame * 0.37 + seed) * math.sin(self.frame * 0.11 + seed * 2)
-        sunset = self.light == "sunset"
         for cell, name, kind, x, y in towers:
             pic = self.pics[name]
             for gx, gy, r, col, st in pic["glows"]:
@@ -539,9 +526,6 @@ class Siege:
                 pulse = 0.75 + 0.35 * math.sin(self.frame * 0.12 + cell[1])
                 self.glow(board, x + mx, y + my, 13, STAFF, 0.9 * pulse)
                 self.glow(board, x + mx, y + my, 4, (255, 255, 255), 0.8)
-                if sunset:                                   # the staff lights the ground and the parapet
-                    self.glow(board, x, y + 2, 40, (115, 180, 255), 0.30 * pulse)
-                    self.glow(board, x, y - 100, 26, (115, 180, 255), 0.22 * pulse)
         for name, x, y in (("castle", cx, cy), ("cave", sx, sy)):
             for gx, gy, r, col, st in self.pics[name]["glows"]:
                 self.glow(board, x + gx, y + gy, r, col, st * flicker(gx))

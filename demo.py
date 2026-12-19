@@ -32,9 +32,6 @@ MAPS = [("Random map (you choose its number)", "random"),
 WAVES = [("Normal: the 8 fixed waves", False), ("Hard mode: random waves", True)]
 YES_NO = [("Yes", True), ("No", False)]
 SPEEDS = [("Normal", "20"), ("Fast", "60"), ("Slow", "10")]
-THEMES = [("Siege (realistic)", "siege"), ("Siege at sunset", "siege_sunset"),
-          ("Simple shapes", "simple"), ("Medieval pixel art", "medieval"),
-          ("Classic pixel art", "classic"), ("Fantasy", "fantasy"), ("Museum", "museum")]
 
 
 def ask(question, options):
@@ -89,7 +86,6 @@ def ask_commands(mode):
         options = ask_game()
         if ask("Should PPO show you where it would build?", YES_NO[::-1]):
             options += ["--coach", PPO_MODEL]
-        options += ["--theme", ask("Which look?", THEMES)]
         name = input("\nYour name?  [Enter = player]\n> ").strip() or "player"
         return [["human_play.py", "--name=" + name] + options]
     if mode == "compare":
@@ -100,7 +96,7 @@ def ask_commands(mode):
         options = ask_game()
     if agents != ["random"] and ask("Show what the agent thinks before every move?", YES_NO):
         options.append("--thoughts")
-    options += ["--fps", ask("How fast?", SPEEDS), "--theme", ask("Which look?", THEMES)]
+    options += ["--fps", ask("How fast?", SPEEDS)]
     return [watch_command(agent, options) for agent in agents]
 
 

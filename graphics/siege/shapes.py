@@ -23,7 +23,7 @@ K = 4                     # figures are drawn 4 times finer, then shrunk
 
 
 def set_light(sun, sky):
-    # the colour of the sunlight and of the sky light (day or sunset)
+    # the colour of the sunlight and of the sky light
     SUN_COL[:] = sun
     SKY_COL[:] = sky
 

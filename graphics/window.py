@@ -1,34 +1,21 @@
 # The game window: the board on the left, a text panel on the right. How things look
-# comes from one of the themes in this folder.
+# comes from the siege theme (graphics/siege/).
 # Keys: up arrow = faster, down arrow = slower, P = pause, T = show what the agent thinks.
 # Every game tick is drawn as a few frames, so the enemies move smoothly between cells.
 
-import importlib
-import os
-
 import pygame
 
-# medieval: pixel art (graphics/medieval/)
-# classic:  the first pixel art of the project (graphics/classic/)
-# simple:   plain squares and circles (graphics/simple.py)
-# fantasy:  smooth painted medieval (graphics/fantasy.py)
-# museum:   a night heist in an art gallery (graphics/museum.py)
-# siege:    realistic, wizards and archers defend a castle (graphics/siege/), a clear spring noon; the default
-# siege_sunset: the same at sunset
-THEMES = {"medieval": "graphics.medieval.theme", "classic": "graphics.classic.theme", "simple": "graphics.simple",
-          "fantasy": "graphics.fantasy", "museum": "graphics.museum", "siege": "graphics.siege.day",
-          "siege_sunset": "graphics.siege.sunset"}
+# realistic: wizards and archers defend a castle on a clear spring noon
+from graphics.siege import day as look
 
 SUBSTEPS = 3
 
 
 class GameView:
-    def __init__(self, env, fps=20, title="Tower defense RL", theme=None):
+    def __init__(self, env, fps=20, title="Tower defense RL"):
         pygame.init()
-        if theme is None:
-            theme = os.environ.get("TD_THEME", "siege")
-        self.look = importlib.import_module(THEMES[theme])
-        self.top = getattr(self.look, "TOP", 0)  # space above the board, if the theme has some
+        self.look = look
+        self.top = look.TOP  # space above the board for the tall towers
         self.env = env
         self.fps = fps
         self.screen = pygame.display.set_mode((env.width * self.look.CELL + self.look.PANEL,
@@ -73,29 +60,13 @@ class GameView:
     def draw(self, enemies=None, shots=None, hover=None, progress=0.0):
         if self.closed:
             return
-        if hasattr(self.look, "draw_frame"):  # the detailed themes draw everything at once
-            thoughts = self.thoughts if (self.show_thoughts and enemies is None) else None
-            self.look.draw_frame(self.screen, self.env, enemies, shots, hover, progress, thoughts,
-                                 self.message, self.fps, self.paused)
-            pygame.display.flip()
-            return
-        self.look.draw_board(self.screen, self.env, self.font)
-        self.look.draw_hover(self.screen, self.env, hover)
-        if enemies is not None:
-            self.look.draw_wave(self.screen, self.env, enemies, shots, progress)
-        elif self.thoughts is not None and self.show_thoughts:
-            self.look.draw_thoughts(self.screen, self.env, self.thoughts, self.font)
-        self.look.draw_panel(self.screen, self.env, self.font, self.message, self.fps, self.paused)
+        thoughts = self.thoughts if (self.show_thoughts and enemies is None) else None
+        self.look.draw_frame(self.screen, self.env, enemies, shots, hover, progress, thoughts,
+                             self.message, self.fps, self.paused)
         pygame.display.flip()
-
-    def new_tick(self, enemies, shots):
-        # themes with effects that follow the game tick by tick (classic) get told about each tick
-        if hasattr(self.look, "new_tick"):
-            self.look.new_tick(self.env, enemies, shots)
 
     def on_tick(self, enemies, shots):
         # called by the wave every tick
-        self.new_tick(enemies, shots)
         for i in range(SUBSTEPS):
             self.draw(enemies, shots, progress=i / SUBSTEPS)
             self.events()
