@@ -71,18 +71,22 @@ def main():
     parser.add_argument("--random-waves", action="store_true", help="a new mix of enemies every game")
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--every", type=int, default=3, help="keep every Nth tick of a wave")
+    parser.add_argument("--candidates", type=int, default=3, help="planner: moves it tries")
+    parser.add_argument("--rollouts", type=int, default=1, help="planner: imagined games per move")
+    parser.add_argument("--label", default=None, help="the name shown in the window")
     parser.add_argument("--out", default=None)
     args = parser.parse_args()
 
     random.seed(args.seed)
     env = TowerDefenseEnv(args.map, seed=1000 + args.seed, random_waves=args.random_waves)
-    agent = load_agent(args.agent, env, args.model)
+    agent = load_agent(args.agent, env, args.model, rollouts=args.rollouts, candidates=args.candidates)
+    label = args.label or args.agent
     view = GameView(env, fps=20)  # only shown in the panel, the gif is not timed by it
     recorder = Recorder(view, args.every)
     frames = recorder.frames
     env.on_tick = recorder.on_tick
     obs = env.reset()
-    view.message = args.agent
+    view.message = label
     view.draw()
     grab(view, frames)
     while not env.done:
@@ -95,7 +99,7 @@ def main():
     result = "won"
     if not env.won:
         result = "lost"
-    view.message = f"{args.agent}: {result}"
+    view.message = f"{label}: {result}"
     for i in range(30):  # stay at the end for a moment (themes may still move: fireworks)
         view.draw()
         grab(view, frames)
