@@ -29,6 +29,15 @@ Right: the planner builds one long corridor and wins without losing a life. On 1
 maps greedy wins 14% and our best planner 99%. This is the first of them that greedy loses;
 the planner here still uses the PPO trained on 10,000 games.*
 
+| hard mode, planner: wins | hard mode, greedy: loses |
+|---|---|
+| ![the planner in hard mode](results/hard_planner.gif) | ![greedy in hard mode](results/hard_greedy.gif) |
+
+*Hard mode: a new random map **and** a new random mix of enemies, never seen in training.
+Left: the planner on the PPO fine-tuned in hard mode (10 moves, 4 imagined futures) builds
+a long winding maze and wins with all 10 lives. Right: greedy loses the same game. In hard
+mode greedy wins 14% of new maps and this planner 45% (result 8).*
+
 | PPO (learned) | greedy strategy (hand written) |
 |---|---|
 | ![ppo](results/ppo_open.gif) | ![greedy](results/greedy_open.gif) |
@@ -760,6 +769,10 @@ Three changes, all tested on the same 100 random maps with random waves as in re
 | **PPO fine-tuned in hard mode** | **31% ± 3** (34 / 32 / 26) | 57% | 30% |
 | planner on it, 10 moves | 40% ± 4 (44 / 41 / 35) | 57% | 56% |
 | **planner on it, 10 moves, 4 futures** | **45% ± 5** (45 / 52 / 39) | **60%** | 65% |
+
+A game of the best agent against greedy is at the top of this page
+(`results/hard_planner.gif` and `results/hard_greedy.gif`, made with
+`python make_gif.py --agent planner --model models/experiments/ppo_random_waves_finetune_seed1.pt --candidates 10 --rollouts 4 --map random --random-waves --seed 1`).
 
 What we learn from it:
 
