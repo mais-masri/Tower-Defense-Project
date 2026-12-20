@@ -66,7 +66,37 @@ def evaluation_list():
         tests["planner hard seed" + s] = [
             "--agent", "planner", "--model", M + "ppo_random_waves_seed" + s + ".pt",
             "--random-waves", "--maps", "random", "open"]
+    tests.update(hard_mode_list())
     return tests
+
+
+def hard_mode_list():
+    # result 8: hard mode with the PPO trained longer. The 30,000 game PPO (fixed waves)
+    # needs no new training; the other two come from run_experiments.py on a graphics card
+    tests = {}
+    waves = ["--random-waves", "--maps", "random", "open", "unseen"]
+    for seed in SEEDS:
+        s = str(seed)
+        for model in ["ppo_random_long", "ppo_random_waves_finetune", "ppo_random_waves_long"]:
+            path = M + model + "_seed" + s + ".pt"
+            tests[model + "_seed" + s + " (random waves)"] = [
+                "--agent", "ppo", "--model", path] + waves
+            planner = ["--agent", "planner", "--model", path, "--candidates", "10"]
+            name = "planner_" + model + "_seed" + s
+            tests[name + "_candidates10 (random waves)"] = planner + waves
+            # 4 imagined futures per move, the move that is best on average
+            tests[name + "_rollouts4_candidates10 (random waves)"] = (
+                planner + ["--rollouts", "4"] + waves)
+    return tests
+
+
+def gpu_list():
+    # every test of the models that run_experiments.py --gpu trains
+    labels = []
+    for label in hard_mode_list():
+        if "ppo_random_long_seed" not in label:  # those models exist already
+            labels.append(label)
+    return labels
 
 
 def run_test(label, options):
@@ -85,12 +115,20 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--only", nargs="*", default=None, help="labels to run")
     parser.add_argument("--workers", type=int, default=3)
+    parser.add_argument("--hard-mode", action="store_true",
+                        help="only the hard mode tests of the 30,000 game PPO (no new training)")
+    parser.add_argument("--gpu", action="store_true",
+                        help="only the tests of the models from run_experiments.py --gpu")
     args = parser.parse_args()
 
     tests = evaluation_list()
     labels = list(tests)
     if args.only is not None:
         labels = args.only
+    elif args.hard_mode:
+        labels = [label for label in hard_mode_list() if "ppo_random_long_seed" in label]
+    elif args.gpu:
+        labels = gpu_list()
     with ThreadPoolExecutor(max_workers=args.workers) as pool:
         for label in labels:
             pool.submit(run_test, label, tests[label])

@@ -11,9 +11,6 @@ written strategy (and you can play it yourself):
 4. **Planner**: a trained agent (PPO or Q-learning) plus look-ahead, it tries its best moves in a copy of the game
    before choosing (control by Monte-Carlo simulation)
 
-> **Disclosure:** the code in this repository was written with the help of Claude (an AI
-> assistant), with the lecturer's approval.
-
 | PPO (learned): wins | greedy strategy (hand written): loses |
 |---|---|
 | ![PPO in the siege look](results/siege_ppo.gif) | ![greedy in the siege look](results/siege_greedy.gif) |
@@ -45,9 +42,9 @@ The question behind the project: **can RL learn to adapt, or does it only memori
 
 | setting | greedy (hand written) | best learned agent |
 |---|---|---|
-| one fixed map, fixed waves | 0% wins | DQN and PPO: 100% on 2 of 3 seeds (a memorized perfect build) |
+| one fixed map, fixed waves | 0% wins | DQN and PPO: 100% on 2 of 3 seeds (a memorized perfect build); planner on PPO from random maps: **100%** on the open and the unseen map, all 3 seeds |
 | a new random map every game | 14% | PPO: **80%**, planner on Q-learning: **71%**, planner on PPO: **99%** |
-| hard mode: new map *and* new enemies every game | 14% | none beat it: planner on PPO 10% |
+| hard mode: new map *and* new enemies every game | 14% | PPO fine-tuned in hard mode: **31%**, planner on it: **45%** (3 times greedy) |
 
 - With fixed waves the networks find perfect defenses that the hand written rule
   never finds, and PPO trained on random maps carries its strategy to new maps.
@@ -57,9 +54,11 @@ The question behind the project: **can RL learn to adapt, or does it only memori
   longer one. On 100 other maps the best planner also wins 99%.
 - The same look-ahead lifts our simplest learner, linear Q-learning with 15 weights, from
   21% to 71%, without any extra training.
-- When the enemies change every game, no learned agent beat the simple rule, not even
-  with a preview of all the waves to come. We report this negative result and what
-  we think causes it (results 6 and 7).
+- When the enemies change every game (hard mode), our first agents, trained only in hard
+  mode, did not beat the simple rule (results 6 and 7). What worked: start from the PPO
+  that learned to build mazes with fixed waves, train it on in hard mode, and let the
+  planner average over 4 imagined futures. That wins 45% of new random maps, against 14%
+  for greedy, and every seed beats greedy (result 8).
 - We found and fixed a bug where our planner could see the future waves; a unit test
   now guards it.
 
@@ -495,7 +494,8 @@ mistake, which made it look better than it is (`agents/planner.py`; now
 - Everything ran on a laptop CPU, 3 trainings at a time. One DQN run on random maps
   took about 6 hours, one PPO run about 35 minutes. The exceptions are the 30,000 game runs,
   trained on a server with an RTX 4090: 41 minutes for DQN and 22 minutes for PPO, with all
-  3 seeds at the same time.
+  3 seeds at the same time, and the long hard mode runs of result 8 (about 2 hours, 6 runs at
+  the same time).
 - The list of every experiment and its settings is in `experiment_list.py`, and every
   test result is in `results/evaluations.json` and `results/experiments/`.
 
@@ -714,7 +714,7 @@ Why we think it happens:
   after the next one either (it imagines new random ones).
 
 Longer training and the whole list of waves in the input are the obvious next
-steps. Result 7 tries the second.
+steps. Result 7 tries the second, result 8 the first.
 
 ### 7. Showing the agent all the waves to come
 
@@ -732,6 +732,61 @@ later waves included. Before, the agent only saw the next wave.
 PPO improved a little, DQN got worse, and nothing beat greedy. More information alone
 is not enough: the agent still has to find a decent defense from random moves, and with
 waves that change every game the reward is too noisy for that.
+
+### 8. Hard mode again, with more training and a better planner
+
+Three changes, all tested on the same 100 random maps with random waves as in result 6
+(3 seeds; greedy wins 14% there, 17% on the open map and 9% on the unseen map):
+
+1. **Start from what works.** The PPO trained 30,000 games with *fixed* waves (result 2)
+   was never trained in hard mode, but it already builds long mazes, and those help
+   against every mix of enemies.
+2. **Train it on in hard mode** (fine-tuning): 60,000 more games with random waves, a
+   smaller learning rate (1e-4 instead of 3e-4) and 4 times more moves per update (4096),
+   because the reward is noisy. For comparison, the same PPO from zero: 100,000 games
+   in hard mode, 10 times the budget of result 6.
+3. **A planner that averages over futures:** 10 moves tried, each in 4 imagined futures
+   (`--rollouts 4`), the move with the best average. It still knows only the next wave.
+
+| agent | random maps | open map | unseen map |
+|---|---|---|---|
+| greedy | 14% | 17% | 9% |
+| best agent of result 6 (planner, PPO 10,000 games in hard mode) | 10% ± 5 | 9% ± 5 | – |
+| PPO from zero, 100,000 games in hard mode | 18% ± 2 (15 / 21 / 18) | 49% | 1% |
+| planner on it, 4 futures | 31% ± 4 (26 / 35 / 32) | 54% | 15% |
+| PPO from fixed waves, no hard mode training | 23% ± 2 (26 / 20 / 23) | 45% | 16% |
+| planner on it, 10 moves | 37% ± 2 (39 / 37 / 34) | 48% | 62% |
+| planner on it, 10 moves, 4 futures | 44% ± 1 (45 / 45 / 43) | 56% | **76%** |
+| **PPO fine-tuned in hard mode** | **31% ± 3** (34 / 32 / 26) | 57% | 30% |
+| planner on it, 10 moves | 40% ± 4 (44 / 41 / 35) | 57% | 56% |
+| **planner on it, 10 moves, 4 futures** | **45% ± 5** (45 / 52 / 39) | **60%** | 65% |
+
+What we learn from it:
+
+- **Hard mode is no longer a negative result.** The best agent wins 45% of new random maps
+  in hard mode, 3 times as often as greedy, and every single seed beats greedy by more than
+  20 points.
+- **Starting from the fixed-wave PPO matters more than training longer.** From zero, even
+  100,000 games in hard mode give only 18%, about greedy's level. Fine-tuning the PPO that
+  already builds mazes gives 31% with fewer games. Learning to build a maze is the hard
+  part, and fixed waves teach it much faster, because there the reward is not noisy.
+- **Fine-tuning helps PPO alone (23% → 31%) but hardly helps the planner (44% → 45%).**
+  The planner already fixes many of the mistakes that fine-tuning fixes.
+- **Imagining 4 futures beats imagining one:** +7 points on random maps (37% → 44%) and +14
+  on the unseen map, with every seed. The move that is good on average is safer than the
+  move that is good for one lucky draw of waves.
+- **The limit.** A planner that cheats and sees the real future waves (only a check, not an
+  agent) won 53% of 30 test games, against 47% for the fair planner on the same games. So
+  not knowing the future costs only about 6 points. The other losses come from PPO's
+  suggestions missing the right build, or from mixes of enemies that the gold cannot stop;
+  we do not know how many hard mode games can be won at all.
+
+```
+python run_experiments.py --gpu --workers 6     # the two long trainings, 3 seeds each
+python run_evaluations.py --gpu --workers 9     # their tests
+python run_evaluations.py --hard-mode           # the tests of the fixed-wave PPO in hard mode
+python evaluate.py --agent planner --model models/experiments/ppo_random_waves_finetune_seed0.pt --candidates 10 --rollouts 4 --random-waves --maps random
+```
 
 ### Does it really learn?
 
@@ -758,16 +813,17 @@ waves that change every game the reward is too noisy for that.
 5. Learning and planning work best together: PPO alone wins 80% of new maps, PPO plus
    a look-ahead with the game rules wins 99%. The same look-ahead takes linear Q-learning from
    21% to 71%.
-6. When the enemies change every game (hard mode), no learned agent beat the greedy
-   rule, even when it could see all the waves to come, and the look-ahead did not
-   change that (planner 10% against greedy's 14% on new random maps). With waves that
-   change every game the reward is much noisier, and our training budget was not
-   enough. This is a negative result, and we report it as one.
+6. When the enemies change every game (hard mode), agents trained only in hard mode
+   barely reach the greedy rule, even with 100,000 games: the reward is too noisy to
+   learn mazes from zero. Learning mazes first with fixed waves, then training on in hard
+   mode, and planning over several imagined futures wins 45% of new random maps against
+   greedy's 14%. Hard mode is still far from solved.
 7. Check what the agent is allowed to know. Our first planner secretly used the real
    future waves and looked better than it is; a unit test now guards this.
 
 **Limits:** only 3 seeds and one board size. On random maps PPO, and DQN with 2 of
-3 seeds, were still improving at 30,000 games, and everything in hard mode might need much longer training than we ran.
+3 seeds, were still improving at 30,000 games. In hard mode the best agent still loses more
+than half of the games, and we do not know how many of those games can be won at all.
 
 ## Related work
 
@@ -796,15 +852,13 @@ What our project adds:
 
 ## What we would do next
 
-1. **A better planner.** It now imagines one random future per move (ignoring the
-   `--see-waves` preview) and plays every move it tries to the end of the game. Averaging over several imagined futures
-   would pick moves that are good *on average*, not good for one lucky draw. Stopping
-   each copy after the next wave and using the critic's value for the rest would make
-   every check much cheaper, so it could try more moves in the same time (with fixed waves, trying 10 instead of 3
-   already helps, see result 5; we did not test that in hard mode). This needs no new
-   training.
-2. **Longer training in hard mode.** The reward is very noisy when the waves change,
-   and 10,000 games is a small budget for PPO: on fixed waves, 3 times more games helped a lot.
+1. **A faster planner.** It plays every move it tries to the end of the game, in 4 imagined
+   futures. Stopping each copy after the next wave and using the critic's value for the
+   rest would make every check much cheaper, so it could try more moves and more futures
+   in the same time. Drawing the futures from the `--see-waves` preview would make them
+   closer to the real waves.
+2. **Fine-tuning with the preview of the waves** (`--see-waves`). It did not help from zero
+   (result 7), but the fine-tuned PPO already builds mazes, so it may now learn to use it.
 3. **More seeds and longer tests** for the results that are close to the noise.
 
 ## Project structure

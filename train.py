@@ -37,6 +37,15 @@ def parse_args():
     parser.add_argument("--see-waves", action="store_true",
                         help="random waves, and the agent sees all the waves to come")
     parser.add_argument("--threads", type=int, default=None, help="cpu threads for torch")
+    parser.add_argument("--init-model", default=None,
+                        help="start from this trained model (same agent kind) instead of from zero")
+    parser.add_argument("--lr", type=float, default=None, help="PPO: learning rate (default 3e-4)")
+    parser.add_argument("--rollout-steps", type=int, default=None,
+                        help="PPO: moves per update (default 1024); more = less noisy updates")
+    parser.add_argument("--entropy-coef", type=float, default=None,
+                        help="PPO: bonus for trying moves (default 0.01)")
+    parser.add_argument("--checkpoint-every", type=int, default=0,
+                        help="save the model every N games, so a long run is not lost")
     return parser.parse_args()
 
 
@@ -63,8 +72,23 @@ def main():
     if args.see_waves:
         args.random_waves = True
     env = make_env(args.map, args.seed, args)
+    ppo_options = {}
+    if args.lr is not None:
+        ppo_options["lr"] = args.lr
+    if args.rollout_steps is not None:
+        ppo_options["rollout_steps"] = args.rollout_steps
+    if args.entropy_coef is not None:
+        ppo_options["entropy_coef"] = args.entropy_coef
+    if ppo_options and args.agent != "ppo":
+        raise SystemExit("--lr, --rollout-steps and --entropy-coef are only for PPO")
     agent = new_agent(args.agent, env, args.episodes, double_dqn=not args.no_double,
-                      small_dqn=args.small_dqn)
+                      small_dqn=args.small_dqn, ppo_options=ppo_options)
+    if args.init_model is not None:
+        # fine-tuning: e.g. a PPO trained with fixed waves, trained on in hard mode
+        agent.load(args.init_model)
+        print("starting from", args.init_model)
+    model_file = "models/" + name + model_extension(args.agent)
+    os.makedirs(os.path.dirname(model_file), exist_ok=True)
     test_map = args.test_map  # random maps are tested on other maps than in training
     if test_map is None:
         test_map = args.map
@@ -75,9 +99,9 @@ def main():
         log.append((episode, score, int(won), waves))
         if episode % 50 == 0:
             print_progress(log, agent, args.agent)
+        if args.checkpoint_every > 0 and episode % args.checkpoint_every == 0:
+            agent.save(model_file)
 
-    model_file = "models/" + name + model_extension(args.agent)
-    os.makedirs(os.path.dirname(model_file), exist_ok=True)
     agent.save(model_file)
     print("saved model to", model_file)
     os.makedirs(os.path.dirname("results/" + name), exist_ok=True)

@@ -21,7 +21,7 @@ def model_path(kind, map_name):
     return "models/" + kind + "_" + map_name + model_extension(kind)
 
 
-def new_agent(kind, env, episodes, double_dqn=True, small_dqn=False):
+def new_agent(kind, env, episodes, double_dqn=True, small_dqn=False, ppo_options=None):
     obs_shape = (env.n_channels, env.height, env.width)
     if kind == "approxq":
         # random moves fade out over the first 60% of the training
@@ -34,7 +34,9 @@ def new_agent(kind, env, episodes, double_dqn=True, small_dqn=False):
         return DQNAgent(obs_shape, env.n_actions, eps_episodes=max(1, int(episodes * 0.6)),
                         double_dqn=double_dqn)
     if kind == "ppo":
-        return PPOAgent(obs_shape, env.n_actions)
+        if ppo_options is None:
+            ppo_options = {}
+        return PPOAgent(obs_shape, env.n_actions, **ppo_options)
     raise ValueError("unknown learning agent: " + kind)
 
 

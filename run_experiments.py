@@ -11,7 +11,7 @@ import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
 
-from experiment_list import EXPERIMENTS, SEEDS
+from experiment_list import EXPERIMENTS, GPU_EXPERIMENTS, SEEDS
 
 
 def run_job(experiment, seed):
@@ -39,11 +39,15 @@ def main():
     parser.add_argument("--only", nargs="*", default=None, help="experiment names to run")
     # 3 at a time: 6 used too much memory together with other programs
     parser.add_argument("--workers", type=int, default=3)
+    parser.add_argument("--gpu", action="store_true",
+                        help="only the long runs for a graphics card server (result 8)")
     args = parser.parse_args()
 
     names = list(EXPERIMENTS)
     if args.only is not None:
         names = args.only
+    elif args.gpu:
+        names = GPU_EXPERIMENTS
     os.makedirs("results/experiments", exist_ok=True)
 
     jobs = []

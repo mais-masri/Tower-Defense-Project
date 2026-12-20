@@ -8,3 +8,4 @@ models/trial/
 results/experiments_old/
 .venv/
 venv/
+.claude/

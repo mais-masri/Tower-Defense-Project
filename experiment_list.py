@@ -32,6 +32,18 @@ EXPERIMENTS = {
                        "--random-waves"],
     "ppo_open_waves": ["--agent", "ppo", "--map", "open", "--episodes", "3000",
                        "--random-waves"],
+    # 8. hard mode with a much bigger budget (on a graphics card). The PPO trained with
+    # fixed waves already beats greedy in hard mode, so the first one starts from it
+    # and only learns to adapt to the waves; the second one learns from zero, 10 times
+    # longer than ppo_random_waves. Bigger rollouts, because the reward is noisy.
+    "ppo_random_waves_finetune": ["--agent", "ppo", "--map", "random", "--episodes", "60000",
+                                  "--random-waves",
+                                  "--init-model", "models/experiments/ppo_random_long_seed{seed}.pt",
+                                  "--lr", "1e-4", "--rollout-steps", "4096",
+                                  "--checkpoint-every", "5000", "--extra-tests", "open", "unseen"],
+    "ppo_random_waves_long": ["--agent", "ppo", "--map", "random", "--episodes", "100000",
+                              "--random-waves", "--rollout-steps", "4096",
+                              "--checkpoint-every", "5000", "--extra-tests", "open", "unseen"],
     # 6. hard mode again, but the agent also sees all the waves still to come
     "ppo_random_seen": ["--agent", "ppo", "--map", "random", "--episodes", "10000",
                         "--see-waves", "--extra-tests", "open", "unseen"],
@@ -47,3 +59,8 @@ EXPERIMENTS = {
     "ppo_open_no_coverage": ["--agent", "ppo", "--map", "open", "--episodes", "3000",
                              "--hide", "coverage"],
 }
+
+# the long runs of result 8, for a server with a graphics card:
+#   python run_experiments.py --gpu --workers 6
+#   python run_evaluations.py --gpu --workers 9
+GPU_EXPERIMENTS = ["ppo_random_waves_finetune", "ppo_random_waves_long"]
