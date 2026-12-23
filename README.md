@@ -27,6 +27,11 @@ raiders and trolls on the road, and the castle is the base. Wizards and archers 
 different: in the rules every tower is the same. In each pair both agents play the same
 map against the same enemies.
 
+Under each pair, one moment of the winning game shows **what the agent thinks**, drawn as a
+simple grid: S = cave, B = castle, blue square = tower, brown = wall, grey = rock, sand = the
+road of the enemies. The numbers are the moves it likes most (blue frame = tower, orange
+frame = wall, 100 = the best), and the yellow ring is the move it makes.
+
 ### Case 1: one fixed map
 
 | PPO (learned): wins, score 118 | greedy rule (hand written): loses, score 51 |
@@ -36,6 +41,11 @@ map against the same enemies.
 *The open map. PPO plays a perfect game: all 118 enemies killed and no life lost. But it was
 trained on exactly this map, so it can win by memorizing one build. This is seed 2; one of
 the 3 PPO seeds loses here. Details: results 1, 3 and 4, and the human experiment.*
+
+![what PPO thinks on the fixed map](results/case1_thoughts.png)
+
+*The same game before wave 4. PPO is almost sure: the next tower goes into the road, next to
+its other towers, so the enemies have to walk around them. Its second choice gets only 19.*
 
 ### Case 2: a new random map every game
 
@@ -47,6 +57,12 @@ the 3 PPO seeds loses here. Details: results 1, 3 and 4, and the human experimen
 10 lives. Greedy builds a short road, the enemies reach the castle and it falls in the last
 wave. Details: results 2 and 5.*
 
+![what PPO thinks on a new random map](results/case2_thoughts.png)
+
+*The same game before wave 3. The line of towers already forces the enemies to walk down
+first. PPO now wants to block the road again at the bottom, and likes two cells almost
+equally (100 and 93).*
+
 ### Case 3: hard mode, a new map and new enemies every game
 
 | planner on fine-tuned PPO: wins | greedy rule (hand written): loses |
@@ -56,6 +72,13 @@ wave. Details: results 2 and 5.*
 *A new random map and a new random mix of enemies, never seen in training. The planner (10
 moves, 4 imagined futures) builds a long winding maze and wins with all 10 lives. Greedy
 loses the same game. Details: results 6, 7 and 8.*
+
+![what the planner thinks in hard mode](results/case3_thoughts.png)
+
+*The same game before wave 2. Here the numbers come from the planner: how well each of its 10
+moves did on average in 4 imagined futures (the worst of them = 0). With 3 gold left it
+cannot buy a tower, so it compares walls with starting the wave (71), and builds the wall
+that did best.*
 
 ### Play the three cases yourself
 
