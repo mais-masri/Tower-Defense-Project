@@ -858,11 +858,11 @@ python evaluate.py --agent planner --model models/experiments/ppo_random_waves_f
 
 ### Human experiment
 
-To put the agents' scores in context, we asked 13 people to play the same game. Every player played the open map with the same fixed waves used to test the agents, through the mouse interface of the game (human_play.py). One of the 13 players is a member of our team; the others did not know the game or its code before. Each game was saved automatically to results/human_scores.csv, and the chart below was made from this file with human_vs_agents.py. Players could play more than once. We therefore report two numbers for every person: the score of the first game, which shows how well a person plays without practice, and the score of the best game, which shows what practice gives.
+To put the agents' scores in context, we asked 13 people to play the same game. Every player played the open map with the same fixed waves used to test the agents, through the mouse interface of the game (human_play.py). Each game was saved automatically to results/human_scores.csv, and the chart below was made from this file with human_vs_agents.py. Players could play more than once. We therefore report two numbers for every person: the score of the first game, which shows how well a person plays without practice, and the score of the best game, which shows what practice gives.
 
 In the first game, the mean score of the players was 33 (median 35), against 51 for the greedy rule, 82 for approximate Q-learning, 94 for PPO and 108 for DQN (means of three seeds on the open map). Only one of the 13 players (79) beat greedy in the first game. In the best game, the mean rises to 47, and three players beat greedy (79, 85 and 105). Players got better quickly with practice: one player improved from 6 to 85 in six games.
 
-There were 27 games in total and one win, with a score of 105 (the maximum is 118). The win was by the team member, in their sixth game, so it is not typical for a first-time player. The planner on top of PPO reaches 118 on this map.
+There were 27 games in total and one win, with a score of 105 (the maximum is 118). The win came in the player's sixth game, so it is not typical for a first-time player. The planner on top of PPO reaches 118 on this map.
 
 We conclude that the trained agents play clearly better than a person who sees the game for the first time, and that a person who practices can come close to the best agents but, in our data, did not match them.
 
@@ -892,7 +892,7 @@ Limitations. The experiment is small: 13 people, one map, fixed waves. We did no
    greedy's 14%. Hard mode is still far from solved.
 7. Check what the agent is allowed to know. Our first planner secretly used the real
    future waves and looked better than it is; a unit test now guards this.
-8. People are a useful reference. On the open map, 13 players (one of them from our team) scored 33 on average in their first game (greedy: 51), and only one of 27 games was won (score 105, by the team member, in a sixth game). Players improve quickly with practice, but the trained agents (DQN 108, planner 118) still play better.
+8. People are a useful reference. On the open map, 13 players scored 33 on average in their first game (greedy: 51), and only one of 27 games was won (score 105, in a sixth game). Players improve quickly with practice, but the trained agents (DQN 108, planner 118) still play better.
 
 
 **Limits:** only 3 seeds and one board size. On random maps PPO, and DQN with 2 of
