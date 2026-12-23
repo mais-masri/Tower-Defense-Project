@@ -11,39 +11,63 @@ written strategy (and you can play it yourself):
 4. **Planner**: a trained agent (PPO or Q-learning) plus look-ahead, it tries its best moves in a copy of the game
    before choosing (control by Monte-Carlo simulation)
 
-| PPO (learned): wins | greedy strategy (hand written): loses |
+## The three cases
+
+We test every agent in three cases, from easy to hard. The question is the same in all of
+them: does the agent **adapt**, or does it only **memorize** one solution?
+
+| case | map | enemies | greedy rule wins | our best agent wins |
+|---|---|---|---|---|
+| **1. One fixed map** | the same every game | the same every game | 0% | **100%** (planner on PPO) |
+| **2. A new random map** | new every game | the same every game | 14% | **99%** (planner on PPO) |
+| **3. Hard mode** | new every game | new every game | 14% | **45%** (planner on fine-tuned PPO) |
+
+The games below use the default "siege" look: wizards and archers on the towers, goblins,
+raiders and trolls on the road, and the castle is the base. Wizards and archers only look
+different: in the rules every tower is the same. In each pair both agents play the same
+map against the same enemies.
+
+### Case 1: one fixed map
+
+| PPO (learned): wins, score 118 | greedy rule (hand written): loses, score 51 |
 |---|---|
-| ![PPO in the siege look](results/siege_ppo.gif) | ![greedy in the siege look](results/siege_greedy.gif) |
+| ![PPO on the fixed map](results/case1_ppo.gif) | ![greedy on the fixed map](results/case1_greedy.gif) |
 
-*The game in its default "siege" look, the same random map for both. Grey wizards and
-hooded archers on the towers, goblins, raiders and trolls on the road, the castle is the
-base. Left: PPO walls off a long winding road and wins with 9 of 10 lives. Right: greedy
-builds a short road, the enemies reach the castle (every lost life flies to the counter as
-a heart) and it falls in the last wave. Wizards and archers only look different: in the
-rules every tower is the same.*
+*The open map. PPO plays a perfect game: all 118 enemies killed and no life lost. But it was
+trained on exactly this map, so it can win by memorizing one build. This is seed 2; one of
+the 3 PPO seeds loses here. Details: results 1, 3 and 4, and the human experiment.*
 
-![greedy against the planner](results/greedy_vs_planner.gif)
+### Case 2: a new random map every game
 
-*The same random map, never seen in training. Left: the greedy strategy loses in wave 8.
-Right: the planner builds one long corridor and wins without losing a life. On 100 random
-maps greedy wins 14% and our best planner 99%. This is the first of them that greedy loses;
-the planner here still uses the PPO trained on 10,000 games.*
+| PPO (learned): wins | greedy rule (hand written): loses |
+|---|---|
+| ![PPO on a new random map](results/siege_ppo.gif) | ![greedy on a new random map](results/siege_greedy.gif) |
 
-| hard mode, planner: wins | hard mode, greedy: loses |
+*A random map never seen in training. PPO walls off a long winding road and wins with 9 of
+10 lives. Greedy builds a short road, the enemies reach the castle and it falls in the last
+wave. Details: results 2 and 5.*
+
+### Case 3: hard mode, a new map and new enemies every game
+
+| planner on fine-tuned PPO: wins | greedy rule (hand written): loses |
 |---|---|
 | ![the planner in hard mode](results/hard_planner.gif) | ![greedy in hard mode](results/hard_greedy.gif) |
 
-*Hard mode: a new random map **and** a new random mix of enemies, never seen in training.
-Left: the planner on the PPO fine-tuned in hard mode (10 moves, 4 imagined futures) builds
-a long winding maze and wins with all 10 lives. Right: greedy loses the same game. In hard
-mode greedy wins 14% of new maps and this planner 45% (result 8).*
+*A new random map and a new random mix of enemies, never seen in training. The planner (10
+moves, 4 imagined futures) builds a long winding maze and wins with all 10 lives. Greedy
+loses the same game. Details: results 6, 7 and 8.*
 
-| PPO (learned) | greedy strategy (hand written) |
-|---|---|
-| ![ppo](results/ppo_open.gif) | ![greedy](results/greedy_open.gif) |
+### Play the three cases yourself
 
-*Left: PPO, trained only on random maps, wins the open map it never saw (score 118
-of 118). Right: the greedy strategy loses the same map in wave 6.*
+After the [installation](#installation):
+
+```
+python human_play_buttons.py --name your_name --map open                     # case 1
+python human_play_buttons.py --name your_name --map random                   # case 2
+python human_play_buttons.py --name your_name --map random --random-waves    # case 3
+```
+
+Left click = wall (1 gold), right click = tower (4 gold), space = start the wave.
 
 ## Main findings
 
@@ -51,9 +75,9 @@ The question behind the project: **can RL learn to adapt, or does it only memori
 
 | setting | greedy (hand written) | best learned agent |
 |---|---|---|
-| one fixed map, fixed waves | 0% wins | DQN and PPO: 100% on 2 of 3 seeds (a memorized perfect build); planner on PPO from random maps: **100%** on the open and the unseen map, all 3 seeds |
-| a new random map every game | 14% | PPO: **80%**, planner on Q-learning: **71%**, planner on PPO: **99%** |
-| hard mode: new map *and* new enemies every game | 14% | PPO fine-tuned in hard mode: **31%**, planner on it: **45%** (3 times greedy) |
+| **case 1:** one fixed map, fixed waves | 0% wins | DQN and PPO: win with 2 of 3 seeds (a memorized build); planner on PPO from random maps: **100%** on the open and the unseen map, all 3 seeds |
+| **case 2:** a new random map every game | 14% | PPO: **80%**, planner on Q-learning: **71%**, planner on PPO: **99%** |
+| **case 3, hard mode:** new map *and* new enemies every game | 14% | PPO fine-tuned in hard mode: **31%**, planner on it: **45%** (3 times greedy) |
 
 - With fixed waves the networks find perfect defenses that the hand written rule
   never finds, and PPO trained on random maps carries its strategy to new maps.
@@ -72,6 +96,9 @@ The question behind the project: **can RL learn to adapt, or does it only memori
   now guards it.
 
 ## Contents
+
+- [The three cases](#the-three-cases)
+- [Main findings](#main-findings)
 
 1. [Installation](#installation)
 2. [Quick start](#quick-start)
@@ -160,11 +187,12 @@ python demo.py
 Or start everything directly. Play it yourself:
 
 ```
-python human_play.py --map open --name your_name
+python human_play_buttons.py --map open --name your_name
 ```
 
 Left click = wall (1 gold), right click = tower (4 gold), space = start the wave.
-During a wave: up / down arrow = faster / slower, P = pause. Your result is saved in
+During a wave: up / down arrow = faster / slower, P = pause. At the end: N = new game,
+Esc = close (`human_play.py` is the same game without these two buttons). Your result is saved in
 `results/human_scores.csv`.
 
 Watch an agent:
@@ -516,7 +544,7 @@ python summarize.py          # the tables and the charts below
 
 ## Results
 
-### 1. One fixed map: the open map
+### 1. Case 1, one fixed map: the open map
 
 | agent | wins | score (max 118) | waves survived |
 |---|---|---|---|
@@ -526,8 +554,8 @@ python summarize.py          # the tables and the charts below
 | DQN | 67% ± 58 | 108 ± 17 | 8 |
 | PPO | 67% ± 58 | 94 ± 37 | 7 |
 
-Both networks found a perfect defense on 2 of the 3 seeds (score 118: every enemy
-killed, no life lost). The third DQN seed survived all the waves but lost lives (89),
+Both networks win with 2 of the 3 seeds. Both winning DQN seeds and one PPO seed are perfect
+(score 118: every enemy killed, no life lost); the other PPO seed wins with 113. The third DQN seed survived all the waves but lost lives (89),
 and the third PPO seed got stuck at the greedy level (52). Approximate Q-learning
 beats greedy's score with every seed (82 against 51) and reaches the last wave, but
 loses there: a weighted sum of features cannot express "build a corridor".
@@ -548,7 +576,7 @@ towers twice.
 |---|---|---|
 | ![](results/heatmap_greedy_open.png) | ![](results/heatmap_ppo_open.png) | ![](results/heatmap_dqn_open.png) |
 
-### 2. Generalization: a new random map every game
+### 2. Case 2, generalization: a new random map every game
 
 | agent | wins on 100 new random maps | score | wins on the open map | wins on the unseen map |
 |---|---|---|---|---|
@@ -566,6 +594,13 @@ better than greedy in wins, worse in score. Approximate Q-learning, with only 15
 weights, is at the level of DQN here and a little above greedy in score; its lead in
 wins (21% against 14%) is within the noise. (This paragraph is about the runs before the longer ones below.)
 
+| PPO (learned) | greedy strategy (hand written) |
+|---|---|
+| ![ppo](results/ppo_open.gif) | ![greedy](results/greedy_open.gif) |
+
+*Left: PPO, trained only on random maps, wins the open map it never saw (score 118
+of 118). Right: the greedy strategy loses the same map in wave 6.*
+
 **DQN needed more games.** With 3 times more training (and nothing else changed) DQN wins
 37% (24 / 46 / 41) instead of 18% (28 / 19 / 7). Two seeds improved a lot and one did not,
 so with 3 seeds the size of the gain is uncertain. It got worse on the unseen map (two seeds lose it early).
@@ -581,7 +616,7 @@ it after seeing the results would mean tuning the test to the agents.
 
 ![random maps](results/random_maps.png)
 
-### 3. Trained directly on the unseen map
+### 3. Case 1 on another map: trained directly on the unseen map
 
 | agent | wins | score |
 |---|---|---|
@@ -596,7 +631,7 @@ games. So neither method is better everywhere.
 
 ![](results/dqn_unseen.gif)
 
-### 4. Ablations (open map)
+### 4. Case 1, ablations (open map)
 
 | change | wins | score | compare with |
 |---|---|---|---|
@@ -614,7 +649,7 @@ games. So neither method is better everywhere.
 
 ![ablations](results/ablations.png)
 
-### 5. Planning: looking ahead with the game as a model
+### 5. Cases 1 and 2, planning: looking ahead with the game as a model
 
 The planner uses the three PPO agents trained on random maps, without any extra
 training. Same 100 new random maps as in result 2:
@@ -626,6 +661,13 @@ training. Same 100 new random maps as in result 2:
 | planner, tries 3 moves | 79% ± 8 | 103 ± 3 | all 3 seeds | 2 of 3 seeds |
 | planner, tries 5 moves | 85% ± 10 | 107 ± 3 | all 3 seeds | 2 of 3 seeds |
 | **planner, tries 10 moves** | **89% ± 8** | **109 ± 3** | all 3 seeds | 2 of 3 seeds |
+
+![greedy against the planner](results/greedy_vs_planner.gif)
+
+*The same random map, never seen in training. Left: the greedy strategy loses in wave 8.
+Right: the planner builds one long corridor and wins without losing a life. On 100 random
+maps greedy wins 14% and our best planner 99%. This is the first of them that greedy loses;
+the planner here still uses the PPO trained on 10,000 games.*
 
 Looking ahead with 3 moves raises the win rate from 51% to 79%, and every seed improved (53 → 87,
 56 → 78, 43 → 71). PPO's policy is a good guide to which moves are worth trying, and
@@ -691,7 +733,7 @@ real game and PPO alone may not.
 python evaluate.py --agent planner --base approxq --model models/experiments/approxq_random_seed0.json --maps random --candidates 10
 ```
 
-### 6. Hard mode: random waves
+### 6. Case 3, hard mode: random waves
 
 With `--random-waves` every game gets a new mix of enemies (see the game section),
 so the agent cannot learn one build by heart. 100 test games, 3 seeds:
@@ -725,7 +767,7 @@ Why we think it happens:
 Longer training and the whole list of waves in the input are the obvious next
 steps. Result 7 tries the second, result 8 the first.
 
-### 7. Showing the agent all the waves to come
+### 7. Case 3, showing the agent all the waves to come
 
 With the same training budget as in result 6, `--see-waves` adds three more input grids
 with the danger of all remaining waves, one per enemy type, with the extra health of
@@ -742,7 +784,7 @@ PPO improved a little, DQN got worse, and nothing beat greedy. More information 
 is not enough: the agent still has to find a decent defense from random moves, and with
 waves that change every game the reward is too noisy for that.
 
-### 8. Hard mode again, with more training and a better planner
+### 8. Case 3, hard mode again, with more training and a better planner
 
 Three changes, all tested on the same 100 random maps with random waves as in result 6
 (3 seeds; greedy wins 14% there, 17% on the open map and 9% on the unseen map):
@@ -770,7 +812,7 @@ Three changes, all tested on the same 100 random maps with random waves as in re
 | planner on it, 10 moves | 40% ± 4 (44 / 41 / 35) | 57% | 56% |
 | **planner on it, 10 moves, 4 futures** | **45% ± 5** (45 / 52 / 39) | **60%** | 65% |
 
-A game of the best agent against greedy is at the top of this page
+A game of the best agent against greedy is at the top of this page, case 3
 (`results/hard_planner.gif` and `results/hard_greedy.gif`, made with
 `python make_gif.py --agent planner --model models/experiments/ppo_random_waves_finetune_seed1.pt --candidates 10 --rollouts 4 --map random --random-waves --seed 1`).
 
@@ -816,19 +858,19 @@ python evaluate.py --agent planner --model models/experiments/ppo_random_waves_f
 
 ### Human experiment
 
-To put the agents' scores in context, we asked 13 people to play the same game. Every player played the open map with the same fixed waves used to test the agents, through the mouse interface of the game (human_play.py). None of the players knew the game or its code before. Each game was saved automatically to results/human_scores.csv, and Figure X was made from this file with human_vs_agents.py. Players could play more than once. We therefore report two numbers for every person: the score of the first game, which shows how well a person plays without practice, and the score of the best game, which shows what practice gives.
+To put the agents' scores in context, we asked 13 people to play the same game. Every player played the open map with the same fixed waves used to test the agents, through the mouse interface of the game (human_play.py). One of the 13 players is a member of our team; the others did not know the game or its code before. Each game was saved automatically to results/human_scores.csv, and the chart below was made from this file with human_vs_agents.py. Players could play more than once. We therefore report two numbers for every person: the score of the first game, which shows how well a person plays without practice, and the score of the best game, which shows what practice gives.
 
-In the first game, the mean score of the players was 33 (median 35), against 51 for the greedy rule, 82 for approximate Q-learning, 94 for PPO and 108 for DQN (means of three seeds on the open map). Only one of the 13 players (abd, 79) beat greedy in the first game. In the best game, the mean rises to 47, and three players beat greedy (79, 85 and 105). Players got better quickly with practice: one player improved from 6 to 85 in six games.
+In the first game, the mean score of the players was 33 (median 35), against 51 for the greedy rule, 82 for approximate Q-learning, 94 for PPO and 108 for DQN (means of three seeds on the open map). Only one of the 13 players (79) beat greedy in the first game. In the best game, the mean rises to 47, and three players beat greedy (79, 85 and 105). Players got better quickly with practice: one player improved from 6 to 85 in six games.
 
-There were 27 games in total and one win, with a score of 105 (the maximum is 118). The win came in the player's sixth game, so it is not typical for a first-time player. The planner on top of PPO reaches 118 on this map.
+There were 27 games in total and one win, with a score of 105 (the maximum is 118). The win was by the team member, in their sixth game, so it is not typical for a first-time player. The planner on top of PPO reaches 118 on this map.
 
 We conclude that the trained agents play clearly better than a person who sees the game for the first time, and that a person who practices can come close to the best agents but, in our data, did not match them.
 
 Limitations. The experiment is small: 13 people, one map, fixed waves. We did not record whether a player used the hints of the coach agent.
 
-Scores on the open map
-![](results/human_vs_agents.png)
-Figure X. Scores on the open map. Bars and blue dots: agents (mean and single seeds). Red dots: people who lost, one dot per person. Green star: the one win. Black line: mean of the people
+![people against the agents on the open map](results/human_vs_agents.png)
+
+*Scores on the open map. Bars and blue dots: agents (mean and single seeds). Red dots: people who lost, one dot per person. Green star: the one win. Black line: mean of the people.*
 
 ### Conclusions
 
@@ -850,7 +892,7 @@ Figure X. Scores on the open map. Bars and blue dots: agents (mean and single se
    greedy's 14%. Hard mode is still far from solved.
 7. Check what the agent is allowed to know. Our first planner secretly used the real
    future waves and looked better than it is; a unit test now guards this.
-8. People are a useful reference. On the open map, 13 players who did not know the game scored 33 on average in their first game (greedy: 51), and only one of 27 games was won (score 105, in a sixth game). Players improve quickly with practice, but the trained agents (DQN 108, planner 118) still play better.
+8. People are a useful reference. On the open map, 13 players (one of them from our team) scored 33 on average in their first game (greedy: 51), and only one of 27 games was won (score 105, by the team member, in a sixth game). Players improve quickly with practice, but the trained agents (DQN 108, planner 118) still play better.
 
 
 **Limits:** only 3 seeds and one board size. On random maps PPO, and DQN with 2 of
@@ -918,6 +960,8 @@ agents/
   training.py        the play, train and evaluate loops
   loading.py         create, save and load agents
 train.py, evaluate.py, play.py, human_play.py
+human_play_buttons.py   human_play.py with "new game" and "close" buttons
+human_vs_agents.py      the chart of the human experiment
 demo.py              a menu that asks what to show and starts play.py or human_play.py
 experiment_list.py, run_experiments.py   every training run and how to run it
 run_evaluations.py   every test of results/evaluations.json (the planner)
