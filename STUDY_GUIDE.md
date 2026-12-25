@@ -65,12 +65,12 @@ earlier when the lives run out.
 
 | MDP part | in our game | code |
 |---|---|---|
-| state | walls, towers, rocks, gold, lives, wave number, the waves to come | the fields set in [`reset()`](https://github.com/AhmadKais/tower-defense-rl/blob/main/td/env.py#L47-L64) |
-| actions | 217 numbers: a wall on one of 108 cells, a tower on one of 108 cells, or start the wave | [`td/grid.py` L4–5, L23–33](https://github.com/AhmadKais/tower-defense-rl/blob/main/td/grid.py#L23-L33) |
-| transition | a placement changes the board; "start the wave" plays the wave | [`step()`](https://github.com/AhmadKais/tower-defense-rl/blob/main/td/env.py#L66-L82), [`run_wave()`](https://github.com/AhmadKais/tower-defense-rl/blob/main/td/env.py#L84-L102) |
-| reward | +1 per enemy killed, −2 per life lost, 0 for a placement | [`env.py` L92](https://github.com/AhmadKais/tower-defense-rl/blob/main/td/env.py#L92), [`td/rules.py`](https://github.com/AhmadKais/tower-defense-rl/blob/main/td/rules.py) |
+| state | walls, towers, rocks, gold, lives, wave number, the waves to come | the fields set in [`reset()`](https://github.com/mais-masri/Tower-Defense-Project/blob/main/td/env.py#L47-L64) |
+| actions | 217 numbers: a wall on one of 108 cells, a tower on one of 108 cells, or start the wave | [`td/grid.py` L4–5, L23–33](https://github.com/mais-masri/Tower-Defense-Project/blob/main/td/grid.py#L23-L33) |
+| transition | a placement changes the board; "start the wave" plays the wave | [`step()`](https://github.com/mais-masri/Tower-Defense-Project/blob/main/td/env.py#L66-L82), [`run_wave()`](https://github.com/mais-masri/Tower-Defense-Project/blob/main/td/env.py#L84-L102) |
+| reward | +1 per enemy killed, −2 per life lost, 0 for a placement | [`env.py` L92](https://github.com/mais-masri/Tower-Defense-Project/blob/main/td/env.py#L92), [`td/rules.py`](https://github.com/mais-masri/Tower-Defense-Project/blob/main/td/rules.py) |
 | discount | 0.99 for DQN and PPO, 0.95 for approximate Q-learning | the agents' `__init__` |
-| episode end | lives = 0 (lost) or all 8 waves done (won) | [`env.py` L94–98](https://github.com/AhmadKais/tower-defense-rl/blob/main/td/env.py#L94-L98) |
+| episode end | lives = 0 (lost) or all 8 waves done (won) | [`env.py` L94–98](https://github.com/mais-masri/Tower-Defense-Project/blob/main/td/env.py#L94-L98) |
 
 The environment has the same interface as OpenAI Gym:
 `obs = env.reset()` and `obs, reward, done, info = env.step(action)`. Every agent and
@@ -85,7 +85,7 @@ every script uses only these two functions, so any agent can play any map.
 - **With fixed waves the game is deterministic**: the same moves always give the same
   result. Then $P$ is 1 for one next state and 0 for every other.
 - **With `--random-waves` it is stochastic and only partly observable.** The agent sees
-  only the next wave ([`observation.py` L37–39](https://github.com/AhmadKais/tower-defense-rl/blob/main/td/observation.py#L37-L39)),
+  only the next wave ([`observation.py` L37–39](https://github.com/mais-masri/Tower-Defense-Project/blob/main/td/observation.py#L37-L39)),
   but the result depends on waves it can't see. Strictly this is a **POMDP** (partially
   observable MDP). `--see-waves` gives it the danger of all the waves to come, which
   makes the state Markov again (see Part 3).
@@ -94,12 +94,12 @@ every script uses only these two functions, so any agent can play any map.
 
 ### The numbers of the game
 
-All of them are in one file, [`td/rules.py`](https://github.com/AhmadKais/tower-defense-rl/blob/main/td/rules.py):
+All of them are in one file, [`td/rules.py`](https://github.com/mais-masri/Tower-Defense-Project/blob/main/td/rules.py):
 12 starting gold, +7 gold after every wave, 10 lives, a wall costs 1 and a tower 4,
 and a tower reaches every cell with $dr^2 + dc^2 \le 5$ (about 2 cells) and does 1
 damage per tick.
 
-The enemy types and the 8 fixed waves are in [`td/enemies.py` L6–25](https://github.com/AhmadKais/tower-defense-rl/blob/main/td/enemies.py#L6-L25):
+The enemy types and the 8 fixed waves are in [`td/enemies.py` L6–25](https://github.com/mais-masri/Tower-Defense-Project/blob/main/td/enemies.py#L6-L25):
 
 | type | health | ticks per step | lives it costs |
 |---|---|---|---|
@@ -108,29 +108,29 @@ The enemy types and the 8 fixed waves are in [`td/enemies.py` L6–25](https://g
 | tank | 30 | 3 (slow) | 2 |
 
 Enemies get 15% more health in every wave: `hp = hp * (1 + 0.15 * wave)`
-([L32](https://github.com/AhmadKais/tower-defense-rl/blob/main/td/enemies.py#L32)).
+([L32](https://github.com/mais-masri/Tower-Defense-Project/blob/main/td/enemies.py#L32)).
 
 ### Randomness: random maps and random waves
 
 These make the game harder, and test whether the agent **generalizes** (plays well on
 games it never saw) or only **memorizes** one build.
 
-- **Random maps** ([`random_map`, `td/maps.py` L74–85](https://github.com/AhmadKais/tower-defense-rl/blob/main/td/maps.py#L74-L85)):
+- **Random maps** ([`random_map`, `td/maps.py` L74–85](https://github.com/mais-masri/Tower-Defense-Project/blob/main/td/maps.py#L74-L85)):
   each cell outside the edge columns is a rock with chance 12%. The spawn is on the
   left edge and the base on the right. It draws again until the base can be reached
   (rejection sampling).
-- **Random waves** ([`make_random_waves`, `td/enemies.py` L74–92](https://github.com/AhmadKais/tower-defense-rl/blob/main/td/enemies.py#L74-L92)):
+- **Random waves** ([`make_random_waves`, `td/enemies.py` L74–92](https://github.com/mais-masri/Tower-Defense-Project/blob/main/td/enemies.py#L74-L92)):
   each wave gets a "danger budget" = 1.7 × the danger of the fixed wave with the same
   number. The danger of one enemy is
   ```math
   \text{threat} = \frac{\text{health}}{\text{ticks per step}} \times \text{lives it costs}
   ```
-  ([`threat`, L60–64](https://github.com/AhmadKais/tower-defense-rl/blob/main/td/enemies.py#L60-L64)),
+  ([`threat`, L60–64](https://github.com/mais-masri/Tower-Defense-Project/blob/main/td/enemies.py#L60-L64)),
   so runner = 4, soldier = 5, tank = 20. Two random types share the budget
   (30% to 70% each), or 30% of the time one type takes all of it. No more than 30 of a
   type. 1.7 was tuned so greedy wins about as often as with the fixed waves.
 - **Seeds.** The environment has its own `random.Random(seed)`
-  ([`env.py` L34](https://github.com/AhmadKais/tower-defense-rl/blob/main/td/env.py#L34)),
+  ([`env.py` L34](https://github.com/mais-masri/Tower-Defense-Project/blob/main/td/env.py#L34)),
   so with the same seed you get the same maps and waves. Every test uses seed 1000, so
   every agent is tested on exactly the same games.
 
@@ -167,14 +167,14 @@ you reach 0.
 
 ### Code
 
-- [`distance_field`, `td/paths.py` L11–34](https://github.com/AhmadKais/tower-defense-rl/blob/main/td/paths.py#L11-L34):
+- [`distance_field`, `td/paths.py` L11–34](https://github.com/mais-masri/Tower-Defense-Project/blob/main/td/paths.py#L11-L34):
   the BFS. It uses `deque` (the queue), −1 means "can't be reached", and it turns the
   numpy array into plain lists first because they are faster for single cells.
-- [`shortest_path`, L37–54](https://github.com/AhmadKais/tower-defense-rl/blob/main/td/paths.py#L37-L54):
+- [`shortest_path`, L37–54](https://github.com/mais-masri/Tower-Defense-Project/blob/main/td/paths.py#L37-L54):
   follows the distances down. When there is a tie, the order of `MOVES` (up, down,
   left, right) decides, so the path is always the same for the same board
   (**determinism**).
-- [`update_path`, `td/grid.py` L17–21](https://github.com/AhmadKais/tower-defense-rl/blob/main/td/grid.py#L17-L21):
+- [`update_path`, `td/grid.py` L17–21](https://github.com/mais-masri/Tower-Defense-Project/blob/main/td/grid.py#L17-L21):
   runs both after every change. It also clears the cached legal moves and adds 1 to
   `version` (see the caching below).
 
@@ -189,17 +189,17 @@ moves: the agent doesn't waste its experience learning what isn't allowed.
 
 ### Code
 
-- [`legal_mask`, `td/legal.py` L28–44](https://github.com/AhmadKais/tower-defense-rl/blob/main/td/legal.py#L28-L44).
+- [`legal_mask`, `td/legal.py` L28–44](https://github.com/mais-masri/Tower-Defense-Project/blob/main/td/legal.py#L28-L44).
   "Start the wave" is always legal. A cell is legal if it is free
-  ([`is_free`, L15–18](https://github.com/AhmadKais/tower-defense-rl/blob/main/td/legal.py#L15-L18))
+  ([`is_free`, L15–18](https://github.com/mais-masri/Tower-Defense-Project/blob/main/td/legal.py#L15-L18))
   and blocking it doesn't cut the path.
 - **The speed-up at L37–39:** blocking a cell that is *not* on the current path can
   never cut the enemies off, because the current path still works. So the expensive
-  BFS check ([`path_if_blocked`](https://github.com/AhmadKais/tower-defense-rl/blob/main/td/legal.py#L21-L25))
+  BFS check ([`path_if_blocked`](https://github.com/mais-masri/Tower-Defense-Project/blob/main/td/legal.py#L21-L25))
   only runs for the cells on the path, about 12 instead of 108.
-- **Caching:** [`grid.py` L41–44](https://github.com/AhmadKais/tower-defense-rl/blob/main/td/grid.py#L41-L44)
+- **Caching:** [`grid.py` L41–44](https://github.com/mais-masri/Tower-Defense-Project/blob/main/td/grid.py#L41-L44)
   works out the mask once per state and keeps it until the board changes.
-- **Action numbers** ([`encode` / `decode`, L23–33](https://github.com/AhmadKais/tower-defense-rl/blob/main/td/grid.py#L23-L33)):
+- **Action numbers** ([`encode` / `decode`, L23–33](https://github.com/mais-masri/Tower-Defense-Project/blob/main/td/grid.py#L23-L33)):
   wall on cell $i$ = $i$, tower on cell $i$ = $108 + i$, start = 216, where
   $i = \text{row} \times 12 + \text{column}$. The network's outputs use exactly this
   order (Part 6).
@@ -207,12 +207,12 @@ moves: the agent doesn't waste its experience learning what isn't allowed.
 ### Theory and code: playing one wave
 
 The wave is a small **simulation, tick by tick**
-([`simulate_wave`, `td/wave.py` L34–73](https://github.com/AhmadKais/tower-defense-rl/blob/main/td/wave.py#L34-L73)).
+([`simulate_wave`, `td/wave.py` L34–73](https://github.com/mais-masri/Tower-Defense-Project/blob/main/td/wave.py#L34-L73)).
 In every tick:
 
 1. Every 2 ticks the next enemy of the wave comes in at the spawn (L45–46).
 2. Every tower shoots **one** enemy in its range, the one closest to the base, that is
-   the one with the highest `step` ([`pick_target`, L22–31](https://github.com/AhmadKais/tower-defense-rl/blob/main/td/wave.py#L22-L31)).
+   the one with the highest `step` ([`pick_target`, L22–31](https://github.com/mais-masri/Tower-Defense-Project/blob/main/td/wave.py#L22-L31)).
    Shooting the one that is furthest along is the usual tower defense rule, because it
    is the most dangerous.
 3. Dead enemies are counted as kills and removed (L57–59).
@@ -221,7 +221,7 @@ In every tick:
 5. An enemy that reaches the last cell of the path (the base) costs `damage` lives
    (L64–65).
 
-[`towers_per_cell`, L10–19](https://github.com/AhmadKais/tower-defense-rl/blob/main/td/wave.py#L10-L19)
+[`towers_per_cell`, L10–19](https://github.com/mais-masri/Tower-Defense-Project/blob/main/td/wave.py#L10-L19)
 works out once per wave which towers reach each cell of the path, so the inner loop
 doesn't have to.
 
@@ -268,7 +268,7 @@ their own channel. Then the network can use them at every cell.
 
 ### Code
 
-[`make_observation`, `td/observation.py` L19–40](https://github.com/AhmadKais/tower-defense-rl/blob/main/td/observation.py#L19-L40),
+[`make_observation`, `td/observation.py` L19–40](https://github.com/mais-masri/Tower-Defense-Project/blob/main/td/observation.py#L19-L40),
 14 channels of 9 × 12:
 
 | # | channel | value | normalized by |
@@ -287,16 +287,16 @@ Channels 5–7 are **hand made features**: the network could work them out from
 channels 0–4, but giving them makes learning easier. The ablation in result 4 hides
 them (`--hide path distance`, `--hide coverage`) and PPO still learned, so the network
 can work them out itself. The hiding is done in
-[`env.py` L110–111](https://github.com/AhmadKais/tower-defense-rl/blob/main/td/env.py#L110-L111).
+[`env.py` L110–111](https://github.com/mais-masri/Tower-Defense-Project/blob/main/td/env.py#L110-L111).
 
 Known limit: gold above 20 looks the same as 20 (L34).
 
 **`--see-waves`** adds 3 channels
-([`future_threat`, L43–57](https://github.com/AhmadKais/tower-defense-rl/blob/main/td/observation.py#L43-L57)):
+([`future_threat`, L43–57](https://github.com/mais-masri/Tower-Defense-Project/blob/main/td/observation.py#L43-L57)):
 for each enemy type, the total danger of all the waves still to come (with the
 health growth of later waves), divided by the danger of a whole random game. This is
 the information a player would need to plan for the waves after the next one.
-[`env.py` L112–113](https://github.com/AhmadKais/tower-defense-rl/blob/main/td/env.py#L112-L113)
+[`env.py` L112–113](https://github.com/mais-masri/Tower-Defense-Project/blob/main/td/env.py#L112-L113)
 adds them, so the observation has 17 channels.
 
 <details><summary>Questions</summary>
@@ -333,21 +333,21 @@ tick per cell:
 ```
 
 where coverage$(c)$ is the number of towers that reach cell $c$
-([`exposure`, `td/coverage.py` L33–41](https://github.com/AhmadKais/tower-defense-rl/blob/main/td/coverage.py#L33-L41),
-[`coverage_grid`, L24–30](https://github.com/AhmadKais/tower-defense-rl/blob/main/td/coverage.py#L24-L30)).
+([`exposure`, `td/coverage.py` L33–41](https://github.com/mais-masri/Tower-Defense-Project/blob/main/td/coverage.py#L33-L41),
+[`coverage_grid`, L24–30](https://github.com/mais-masri/Tower-Defense-Project/blob/main/td/coverage.py#L24-L30)).
 A tower adds exposure by covering cells of the path. A wall adds exposure only if the
 longer path goes through covered cells.
 
 ### Code
 
-- [`placement_effects`, `agents/effects.py` L19–41](https://github.com/AhmadKais/tower-defense-rl/blob/main/agents/effects.py#L19-L41):
+- [`placement_effects`, `agents/effects.py` L19–41](https://github.com/mais-masri/Tower-Defense-Project/blob/main/agents/effects.py#L19-L41):
   for every legal placement, what it *would* change (the new path, how much longer it
   is, the exposure gain), worked out **without changing the game**. This is a
   **one-step model** of the game.
-- [`GreedyAgent`, `agents/baselines.py` L20–32](https://github.com/AhmadKais/tower-defense-rl/blob/main/agents/baselines.py#L20-L32):
+- [`GreedyAgent`, `agents/baselines.py` L20–32](https://github.com/mais-masri/Tower-Defense-Project/blob/main/agents/baselines.py#L20-L32):
   picks the placement with the most **exposure gain per gold**. When nothing it can
   buy has a gain above 0, it starts the wave.
-- [`RandomAgent`, L15–17](https://github.com/AhmadKais/tower-defense-rl/blob/main/agents/baselines.py#L15-L17):
+- [`RandomAgent`, L15–17](https://github.com/mais-masri/Tower-Defense-Project/blob/main/agents/baselines.py#L15-L17):
   any legal action.
 
 **Why greedy loses the open map** (0% wins, score 51): it puts each tower where it
@@ -408,9 +408,9 @@ the training games:
 \varepsilon = \varepsilon_\text{start} + \min\left(1, \frac{\text{episode}}{\text{decay episodes}}\right)(\varepsilon_\text{end} - \varepsilon_\text{start})
 ```
 
-Code: [`approx_q.py` L44–46](https://github.com/AhmadKais/tower-defense-rl/blob/main/agents/approx_q.py#L44-L46),
-the same in [`dqn.py` L42–44](https://github.com/AhmadKais/tower-defense-rl/blob/main/agents/dqn.py#L42-L44);
-the 60% is set in [`agents/loading.py` L26–35](https://github.com/AhmadKais/tower-defense-rl/blob/main/agents/loading.py#L26-L35).
+Code: [`approx_q.py` L44–46](https://github.com/mais-masri/Tower-Defense-Project/blob/main/agents/approx_q.py#L44-L46),
+the same in [`dqn.py` L42–44](https://github.com/mais-masri/Tower-Defense-Project/blob/main/agents/dqn.py#L42-L44);
+the 60% is set in [`agents/loading.py` L26–35](https://github.com/mais-masri/Tower-Defense-Project/blob/main/agents/loading.py#L26-L35).
 In tests `greedy=True` turns the random moves off.
 
 ### Theory: approximate Q-learning
@@ -461,7 +461,7 @@ on-policy, so it avoids the third part.
 
 ### Code
 
-- **The features** ([`all_features`, `agents/features.py` L39–78](https://github.com/AhmadKais/tower-defense-rl/blob/main/agents/features.py#L39-L78)):
+- **The features** ([`all_features`, `agents/features.py` L39–78](https://github.com/mais-masri/Tower-Defense-Project/blob/main/agents/features.py#L39-L78)):
   - for a placement: `wall` or `tower` (an indicator, works like a bias per action
     type), `ready-gain` (how much more of the next wave the towers could kill, per
     gold), `shots-gain` (exposure gain per gold), `path-gain` (how many cells longer
@@ -472,24 +472,24 @@ on-policy, so it avoids the third part.
   - for both: the wave number and the lives (`build-wave`, `start-lives`, ...), with
     separate weights for building and starting. Without these a placement had nearly the
     same value in a good position and in a lost one.
-  - `readiness` ([L25–36](https://github.com/AhmadKais/tower-defense-rl/blob/main/agents/features.py#L25-L36))
+  - `readiness` ([L25–36](https://github.com/mais-masri/Tower-Defense-Project/blob/main/agents/features.py#L25-L36))
     guesses which share of the next wave the towers can kill: each enemy gets
     shots × its delay hits, compared with its health.
   - The comment about gold at the top is a real lesson: an earlier version had gold as a feature, and
     the agent learned that cheap walls are good only because they leave gold over.
     **Features can teach the wrong thing.**
-- **The update** ([`update` and `train_step`, `agents/approx_q.py` L74–101](https://github.com/AhmadKais/tower-defense-rl/blob/main/agents/approx_q.py#L74-L101)):
+- **The update** ([`update` and `train_step`, `agents/approx_q.py` L74–101](https://github.com/mais-masri/Tower-Defense-Project/blob/main/agents/approx_q.py#L74-L101)):
   `update` stores the step, `train_step` takes a random batch. `target = r`, plus
   `gamma * max Q_target(s', a')` if not done, `diff` is $\delta$, and the gradient is the
   batch average of `-diff * f_i`. `adam_step` turns it into a step for each weight.
 - **Reward scaling** (`reward_scale = 0.1`): a wave can give about 30 reward; scaling
   it down keeps the Q-values and the weight updates small and stable. DQN and PPO do
   the same.
-- **The cache** ([`feature_table`, L48–59](https://github.com/AhmadKais/tower-defense-rl/blob/main/agents/approx_q.py#L48-L59)):
+- **The cache** ([`feature_table`, L48–59](https://github.com/mais-masri/Tower-Defense-Project/blob/main/agents/approx_q.py#L48-L59)):
   working out the features is slow, so it is done once per state. The key is the game
   object *and* its `version`, because two different games can have the same version
   number (that was a real bug, fixed and tested in
-  [`tests/test_agents.py`](https://github.com/AhmadKais/tower-defense-rl/blob/main/tests/test_agents.py#L38-L43)).
+  [`tests/test_agents.py`](https://github.com/mais-masri/Tower-Defense-Project/blob/main/tests/test_agents.py#L38-L43)).
 - The weights are saved as JSON with their feature names, so you can open
   `models/experiments/approxq_open_seed0.json` and read what it learned.
 
@@ -546,20 +546,20 @@ everywhere. That fits a board game: a corridor is a corridor wherever it is.
 
 ### Code
 
-[`agents/networks.py`](https://github.com/AhmadKais/tower-defense-rl/blob/main/agents/networks.py):
+[`agents/networks.py`](https://github.com/mais-masri/Tower-Defense-Project/blob/main/agents/networks.py):
 
-- [`Trunk`, L14–29](https://github.com/AhmadKais/tower-defense-rl/blob/main/agents/networks.py#L14-L29):
+- [`Trunk`, L14–29](https://github.com/mais-masri/Tower-Defense-Project/blob/main/agents/networks.py#L14-L29):
   3 convolutions with 64 channels and dilation 1, 2 and 4, each with ReLU. Then the
   board average goes through a linear layer and is **added to every cell** (L26–28),
   so each cell knows about the whole game. It returns the per-cell features and the
   board summary.
-- [`QNetwork`, L38–47](https://github.com/AhmadKais/tower-defense-rl/blob/main/agents/networks.py#L38-L47)
+- [`QNetwork`, L38–47](https://github.com/mais-masri/Tower-Defense-Project/blob/main/agents/networks.py#L38-L47)
   (DQN): a 1 × 1 convolution gives 2 numbers per cell (the wall value and the tower
   value), and a linear layer on the summary gives the "start the wave" value.
-- [`ActorCritic`, L50–62](https://github.com/AhmadKais/tower-defense-rl/blob/main/agents/networks.py#L50-L62)
+- [`ActorCritic`, L50–62](https://github.com/mais-masri/Tower-Defense-Project/blob/main/agents/networks.py#L50-L62)
   (PPO): the same outputs, used as action scores (**logits**), plus a **value head**
   $V(s)$ on the summary.
-- [`all_actions`, L32–35](https://github.com/AhmadKais/tower-defense-rl/blob/main/agents/networks.py#L32-L35):
+- [`all_actions`, L32–35](https://github.com/mais-masri/Tower-Defense-Project/blob/main/agents/networks.py#L32-L35):
   flattens (2 × 9 × 12) + 1 = 217 outputs **in the same order as the action numbers**
   of `encode` (walls, then towers, then start). So output $i$ is action $i$.
 
@@ -615,16 +615,16 @@ And one improvement:
 
 ### Code
 
-- **Replay buffer** ([`agents/replay_buffer.py`](https://github.com/AhmadKais/tower-defense-rl/blob/main/agents/replay_buffer.py)):
+- **Replay buffer** ([`agents/replay_buffer.py`](https://github.com/mais-masri/Tower-Defense-Project/blob/main/agents/replay_buffer.py)):
   numpy arrays used as a **ring buffer** (`pos = (i + 1) % capacity`, L27): when it is
   full the oldest transition is overwritten. It also stores the **legal mask of the
   next state** (L17), needed for the target. `sample` takes random indices (L30–33).
-- **Acting** ([`act`, `agents/dqn.py` L51–60](https://github.com/AhmadKais/tower-defense-rl/blob/main/agents/dqn.py#L51-L60)):
+- **Acting** ([`act`, `agents/dqn.py` L51–60](https://github.com/mais-masri/Tower-Defense-Project/blob/main/agents/dqn.py#L51-L60)):
   ε-greedy, and the best action is searched **only among the legal ones**.
-- **Remember and train** ([`remember`, L62–68](https://github.com/AhmadKais/tower-defense-rl/blob/main/agents/dqn.py#L62-L68)):
+- **Remember and train** ([`remember`, L62–68](https://github.com/mais-masri/Tower-Defense-Project/blob/main/agents/dqn.py#L62-L68)):
   store the step, train once per step after 1000 warm-up steps (so the buffer has some
   variety first), and copy the weights to the target network every 500 steps (L67–68).
-- **The training step** ([`train_step`, L70–95](https://github.com/AhmadKais/tower-defense-rl/blob/main/agents/dqn.py#L70-L95)):
+- **The training step** ([`train_step`, L70–95](https://github.com/mais-masri/Tower-Defense-Project/blob/main/agents/dqn.py#L70-L95)):
   - L79: $Q_\theta(s, a)$ of the actions that were taken (`gather` picks one column
     per row).
   - L81: the target network's values, with **illegal next actions set to −10⁹** so the
@@ -687,7 +687,7 @@ baseline. Our `ActorCritic` network has both heads (Part 6).
 
 **Masked softmax**: the policy is a softmax over the logits. Setting the logits of
 illegal actions to −10⁹ makes their probability 0
-([`ppo.py` L43–47](https://github.com/AhmadKais/tower-defense-rl/blob/main/agents/ppo.py#L43-L47)).
+([`ppo.py` L43–47](https://github.com/mais-masri/Tower-Defense-Project/blob/main/agents/ppo.py#L43-L47)).
 
 ### Theory: GAE (generalized advantage estimation)
 
@@ -708,11 +708,11 @@ $\lambda = 0.95$. This is the same idea as the mixed multi-step returns of lectu
 (an exponentially weighted mix of 1-step, 2-step, ... returns), applied to the advantage. It is computed **backwards** through the rollout. The **return
 target** for the critic is $A_t + V(s_t)$.
 
-Code: [`compute_advantages`, `agents/ppo_math.py` L12–26](https://github.com/AhmadKais/tower-defense-rl/blob/main/agents/ppo_math.py#L12-L26).
+Code: [`compute_advantages`, `agents/ppo_math.py` L12–26](https://github.com/mais-masri/Tower-Defense-Project/blob/main/agents/ppo_math.py#L12-L26).
 `delta` (L22) and `running` (L23) are the two formulas exactly. `not_done` stops the
 sum from crossing into the next game. `last_value` is $V$ of the state after the last
 step of the rollout (0 if the game ended there), see
-[`learn`, `ppo.py` L81–85](https://github.com/AhmadKais/tower-defense-rl/blob/main/agents/ppo.py#L81-L85).
+[`learn`, `ppo.py` L81–85](https://github.com/mais-masri/Tower-Defense-Project/blob/main/agents/ppo.py#L81-L85).
 
 ### Theory: PPO, the clipped objective
 
@@ -752,17 +752,17 @@ explores by sampling from its own policy, not with ε.
 
 ### Code
 
-- [`ppo_loss`, `agents/ppo_math.py` L29–39](https://github.com/AhmadKais/tower-defense-rl/blob/main/agents/ppo_math.py#L29-L39):
+- [`ppo_loss`, `agents/ppo_math.py` L29–39](https://github.com/mais-masri/Tower-Defense-Project/blob/main/agents/ppo_math.py#L29-L39):
   the ratio from log-probabilities (`exp(new - old)`, L34, more stable than dividing),
   the clip (L35), the min and the minus sign (L36), the critic MSE (L37), the entropy
   (L38), all together with $c_v = 0.5$, $c_e = 0.01$ (L39).
-- [`PPOAgent`, `agents/ppo.py`](https://github.com/AhmadKais/tower-defense-rl/blob/main/agents/ppo.py):
-  - [`sample`, L56–62](https://github.com/AhmadKais/tower-defense-rl/blob/main/agents/ppo.py#L56-L62):
+- [`PPOAgent`, `agents/ppo.py`](https://github.com/mais-masri/Tower-Defense-Project/blob/main/agents/ppo.py):
+  - [`sample`, L56–62](https://github.com/mais-masri/Tower-Defense-Project/blob/main/agents/ppo.py#L56-L62):
     samples an action and returns what PPO must remember: $\log \pi_\text{old}(a|s)$,
     $V(s)$ and the mask.
-  - [`remember`, L64–71](https://github.com/AhmadKais/tower-defense-rl/blob/main/agents/ppo.py#L64-L71):
+  - [`remember`, L64–71](https://github.com/mais-masri/Tower-Defense-Project/blob/main/agents/ppo.py#L64-L71):
     adds the step to the **rollout**.
-  - [`learn`, L80–108](https://github.com/AhmadKais/tower-defense-rl/blob/main/agents/ppo.py#L80-L108):
+  - [`learn`, L80–108](https://github.com/mais-masri/Tower-Defense-Project/blob/main/agents/ppo.py#L80-L108):
     when the rollout has 1024 steps: compute the advantages, **normalize** them to mean
     0 and std 1 (L87, makes the step size the same whatever the reward size), then 4
     epochs of shuffled mini-batches of 128 (L97–107), with gradient clipping to 0.5.
@@ -811,7 +811,7 @@ single games are noisy.
 
 ### Code
 
-- [`run_episode`, `agents/training.py` L7–30](https://github.com/AhmadKais/tower-defense-rl/blob/main/agents/training.py#L7-L30):
+- [`run_episode`, `agents/training.py` L7–30](https://github.com/mais-masri/Tower-Defense-Project/blob/main/agents/training.py#L7-L30):
   one training game. The comment on top explains the main difference between the
   three learners:
   - approximate Q-learning saves the features of the action **before** the step and
@@ -820,25 +820,25 @@ single games are noisy.
   - PPO gets the log-probability and value from `sample`, adds them to the rollout,
     and learns when the rollout is full (L26–27). Note it can learn in the middle of a
     game.
-- [`play_game` and `evaluate`, L33–52](https://github.com/AhmadKais/tower-defense-rl/blob/main/agents/training.py#L33-L52):
+- [`play_game` and `evaluate`, L33–52](https://github.com/mais-masri/Tower-Defense-Project/blob/main/agents/training.py#L33-L52):
   play with `greedy=True` and average win rate, score, waves and lives.
-- [`train.py`](https://github.com/AhmadKais/tower-defense-rl/blob/main/train.py):
-  - [L56–59](https://github.com/AhmadKais/tower-defense-rl/blob/main/train.py#L56-L59):
+- [`train.py`](https://github.com/mais-masri/Tower-Defense-Project/blob/main/train.py):
+  - [L65–68](https://github.com/mais-masri/Tower-Defense-Project/blob/main/train.py#L65-L68):
     the seed is set for Python, numpy and torch, so runs can be repeated.
-  - [L72–77](https://github.com/AhmadKais/tower-defense-rl/blob/main/train.py#L72-L77):
+  - [L96–103](https://github.com/mais-masri/Tower-Defense-Project/blob/main/train.py#L96-L103):
     the main loop.
-  - [L90–103](https://github.com/AhmadKais/tower-defense-rl/blob/main/train.py#L90-L103):
+  - [L114–127](https://github.com/mais-masri/Tower-Defense-Project/blob/main/train.py#L114-L127):
     the final test on 100 games with **seed 1000**. The training games use the run's
     seed, so on random maps the test maps are different from the training maps: this
     is a real **generalization** test.
-- [`agents/loading.py`](https://github.com/AhmadKais/tower-defense-rl/blob/main/agents/loading.py):
+- [`agents/loading.py`](https://github.com/mais-masri/Tower-Defense-Project/blob/main/agents/loading.py):
   creates agents by name and loads saved models. Every agent has the same
   `act(env, obs, greedy)` function, so the scripts don't care which agent they get.
-- [`evaluate.py`](https://github.com/AhmadKais/tower-defense-rl/blob/main/evaluate.py):
+- [`evaluate.py`](https://github.com/mais-masri/Tower-Defense-Project/blob/main/evaluate.py):
   tests any agent on any maps and saves the result in `results/evaluations.json`. It
   writes to a temporary file and then swaps it in (L25–35), so several tests running
   together never leave a half-written file.
-- [`learning_check.py`](https://github.com/AhmadKais/tower-defense-rl/blob/main/learning_check.py):
+- [`learning_check.py`](https://github.com/mais-masri/Tower-Defense-Project/blob/main/learning_check.py):
   the same agent before and after training, on the same games. It proves the learning
   comes from the reward and not from the architecture (PPO: score −12 before, 118 after).
 
@@ -886,26 +886,26 @@ rest.
 
 ### Code
 
-[`agents/planner.py`](https://github.com/AhmadKais/tower-defense-rl/blob/main/agents/planner.py):
+[`agents/planner.py`](https://github.com/mais-masri/Tower-Defense-Project/blob/main/agents/planner.py):
 
-- [`act`, L65–87](https://github.com/AhmadKais/tower-defense-rl/blob/main/agents/planner.py#L65-L87):
+- [`act`, L65–87](https://github.com/mais-masri/Tower-Defense-Project/blob/main/agents/planner.py#L65-L87):
   the 3 steps above. The candidates come from
-  [`raw_scores` and `best_actions`](https://github.com/AhmadKais/tower-defense-rl/blob/main/agents/scores.py#L15-L63)
+  [`raw_scores` and `best_actions`](https://github.com/mais-masri/Tower-Defense-Project/blob/main/agents/scores.py#L15-L63)
   (PPO's probabilities, the 3 highest by default).
-- [`copy_game`, L47–53](https://github.com/AhmadKais/tower-defense-rl/blob/main/agents/planner.py#L47-L53):
+- [`copy_game`, L47–53](https://github.com/mais-masri/Tower-Defense-Project/blob/main/agents/planner.py#L47-L53):
   `copy.deepcopy` of the whole environment. The drawing callback is taken off first
   because it can't be copied.
-- [`finish_game`, L55–63](https://github.com/AhmadKais/tower-defense-rl/blob/main/agents/planner.py#L55-L63):
+- [`finish_game`, L55–63](https://github.com/mais-masri/Tower-Defense-Project/blob/main/agents/planner.py#L55-L63):
   the rollout, PPO with greedy actions until the copy ends.
-- [`imagine_waves`, L34–45](https://github.com/AhmadKais/tower-defense-rl/blob/main/agents/planner.py#L34-L45):
+- [`imagine_waves`, L34–45](https://github.com/mais-masri/Tower-Defense-Project/blob/main/agents/planner.py#L34-L45):
   the fix for the leak. Fixed waves are part of the rules, so they are kept. With
   random waves: the real waves up to `env.wave`, new draws after that. The same K
   draws are used for all candidates of one move, so they are compared on the same
   imagined futures (a fair comparison).
-- [L30–32](https://github.com/AhmadKais/tower-defense-rl/blob/main/agents/planner.py#L30-L32):
+- [L30–32](https://github.com/mais-masri/Tower-Defense-Project/blob/main/agents/planner.py#L30-L32):
   the planner's random generator uses a *text* seed, because a number could be the same
   as the game's seed and then the "new" waves would be the real ones again.
-- [`tests/test_planning.py` L72–89](https://github.com/AhmadKais/tower-defense-rl/blob/main/tests/test_planning.py#L72-L89)
+- [`tests/test_planning.py` L72–89](https://github.com/mais-masri/Tower-Defense-Project/blob/main/tests/test_planning.py#L72-L89)
   checks that the imagined waves after the next one are not the real ones, and that
   with K rollouts every candidate is tried on the same K futures.
 
@@ -994,19 +994,19 @@ the look-ahead can only fix so much when the policy it builds on is weak.
 
 ### Code
 
-- [`experiment_list.py`](https://github.com/AhmadKais/tower-defense-rl/blob/main/experiment_list.py):
+- [`experiment_list.py`](https://github.com/mais-masri/Tower-Defense-Project/blob/main/experiment_list.py):
   every experiment as train.py options. The comments are numbered like the results in
   the README.
-- [`run_experiments.py`](https://github.com/AhmadKais/tower-defense-rl/blob/main/run_experiments.py):
+- [`run_experiments.py`](https://github.com/mais-masri/Tower-Defense-Project/blob/main/run_experiments.py):
   runs all of them × 3 seeds, 3 at a time, in separate processes. Finished runs are
   skipped, so it can be stopped and started again.
-- [`run_evaluations.py`](https://github.com/AhmadKais/tower-defense-rl/blob/main/run_evaluations.py):
+- [`run_evaluations.py`](https://github.com/mais-masri/Tower-Defense-Project/blob/main/run_evaluations.py):
   re-runs every test in `results/evaluations.json` (the baselines and the planner).
-- [`summarize.py`](https://github.com/AhmadKais/tower-defense-rl/blob/main/summarize.py)
-  and [`charts.py`](https://github.com/AhmadKais/tower-defense-rl/blob/main/charts.py):
+- [`summarize.py`](https://github.com/mais-masri/Tower-Defense-Project/blob/main/summarize.py)
+  and [`charts.py`](https://github.com/mais-masri/Tower-Defense-Project/blob/main/charts.py):
   the table (mean ± std over seeds) and the learning curves (moving average of 50
   games, mean line with a ±1 std band).
-- [`heatmaps.py`](https://github.com/AhmadKais/tower-defense-rl/blob/main/heatmaps.py):
+- [`heatmaps.py`](https://github.com/mais-masri/Tower-Defense-Project/blob/main/heatmaps.py):
   where each agent builds, counted over many games. This is how we *saw* that PPO and
   DQN build a line of towers next to the spawn that works like a wall.
 
@@ -1018,12 +1018,12 @@ the look-ahead can only fix so much when the policy it builds on is weak.
 
 | script | what it does |
 |---|---|
-| [`play.py`](https://github.com/AhmadKais/tower-defense-rl/blob/main/play.py) | watch an agent play; `--thoughts` shows what it thinks of every cell |
-| [`human_play.py`](https://github.com/AhmadKais/tower-defense-rl/blob/main/human_play.py) | play yourself (left click wall, right click tower, space starts the wave); `--coach` gives PPO hints |
-| [`make_gif.py`](https://github.com/AhmadKais/tower-defense-rl/blob/main/make_gif.py) | records the GIFs in the README |
+| [`play.py`](https://github.com/mais-masri/Tower-Defense-Project/blob/main/play.py) | watch an agent play; `--thoughts` shows what it thinks of every cell |
+| [`human_play.py`](https://github.com/mais-masri/Tower-Defense-Project/blob/main/human_play.py) | play yourself (left click wall, right click tower, space starts the wave); `--coach` gives PPO hints |
+| [`make_gif.py`](https://github.com/mais-masri/Tower-Defense-Project/blob/main/make_gif.py) | records the GIFs in the README |
 | `compare_gif.py` | records greedy and the planner side by side on the same test map |
 
-"What the agent thinks" comes from [`agents/scores.py`](https://github.com/AhmadKais/tower-defense-rl/blob/main/agents/scores.py):
+"What the agent thinks" comes from [`agents/scores.py`](https://github.com/mais-masri/Tower-Defense-Project/blob/main/agents/scores.py):
 PPO's probabilities, DQN's and approximate Q-learning's Q-values, or greedy's gain per
 gold, scaled so the best action is 1.
 
@@ -1031,11 +1031,11 @@ gold, scaled so the best action is 1.
 
 All drawing is in the `graphics/` folder and nothing in the rules depends on it. The
 window gets each tick through the `on_tick` callback (Part 2).
-[`graphics/window.py`](https://github.com/AhmadKais/tower-defense-rl/blob/main/graphics/window.py)
+[`graphics/window.py`](https://github.com/mais-masri/Tower-Defense-Project/blob/main/graphics/window.py)
 is the window (`GameView`: keys, speed, pause). The look is the realistic
 `graphics/siege/` theme: wizards and archers on stone towers defend a castle on a clear
 spring noon. The pictures are drawn once by `graphics/siege/build.py` and kept in a cache;
-each frame only pastes them. ([`graphics/simple.py`](https://github.com/AhmadKais/tower-defense-rl/blob/main/graphics/simple.py)
+each frame only pastes them. ([`graphics/simple.py`](https://github.com/mais-masri/Tower-Defense-Project/blob/main/graphics/simple.py)
 draws plain shapes and is used only by `compare_gif.py`.)
 Each tick is drawn as 3 frames so the enemies move smoothly between cells.
 
@@ -1046,12 +1046,12 @@ should behave:
 
 | file | what it checks |
 |---|---|
-| [`tests/test_game.py`](https://github.com/AhmadKais/tower-defense-rl/blob/main/tests/test_game.py) | BFS distances, the path, legal moves (no cutting off, no gold), encode/decode, waves, the observation shape |
-| [`tests/test_waves.py`](https://github.com/AhmadKais/tower-defense-rl/blob/main/tests/test_waves.py) | random waves (8 waves, no floods, new every game), the `--see-waves` grids |
-| [`tests/test_agents.py`](https://github.com/AhmadKais/tower-defense-rl/blob/main/tests/test_agents.py) | baselines pick legal moves, features, readiness, the Q-learning update moves towards the target, the cache bug |
-| [`tests/test_networks.py`](https://github.com/AhmadKais/tower-defense-rl/blob/main/tests/test_networks.py) | one output per action on any map, the ring buffer, DQN picks only legal moves, GAE, PPO learning changes the policy |
-| [`tests/test_planning.py`](https://github.com/AhmadKais/tower-defense-rl/blob/main/tests/test_planning.py) | scores, the planner leaves the real game alone and doesn't see the future waves |
-| [`tests/test_learning.py`](https://github.com/AhmadKais/tower-defense-rl/blob/main/tests/test_learning.py) | approximate Q-learning really improves on a small map |
+| [`tests/test_game.py`](https://github.com/mais-masri/Tower-Defense-Project/blob/main/tests/test_game.py) | BFS distances, the path, legal moves (no cutting off, no gold), encode/decode, waves, the observation shape |
+| [`tests/test_waves.py`](https://github.com/mais-masri/Tower-Defense-Project/blob/main/tests/test_waves.py) | random waves (8 waves, no floods, new every game), the `--see-waves` grids |
+| [`tests/test_agents.py`](https://github.com/mais-masri/Tower-Defense-Project/blob/main/tests/test_agents.py) | baselines pick legal moves, features, readiness, the Q-learning update moves towards the target, the cache bug |
+| [`tests/test_networks.py`](https://github.com/mais-masri/Tower-Defense-Project/blob/main/tests/test_networks.py) | one output per action on any map, the ring buffer, DQN picks only legal moves, GAE, PPO learning changes the policy |
+| [`tests/test_planning.py`](https://github.com/mais-masri/Tower-Defense-Project/blob/main/tests/test_planning.py) | scores, the planner leaves the real game alone and doesn't see the future waves |
+| [`tests/test_learning.py`](https://github.com/mais-masri/Tower-Defense-Project/blob/main/tests/test_learning.py) | approximate Q-learning really improves on a small map |
 
 ---
 

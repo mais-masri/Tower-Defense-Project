@@ -1,5 +1,9 @@
 # Learning to Defend: Reinforcement Learning for Wall and Tower Placement
 
+**Mais Masri, Ahmad Kais, Raghad Arrabi**
+
+Final project, Introduction to Reinforcement Learning, University of Haifa. Lecturer: Prof. Teddy Lazebnik.
+
 A tower defense game written from scratch, where agents learn **where to build** walls
 and towers to stop waves of enemies, using only the reward of the game. We compare
 three model-free reinforcement learning methods and a model-based planner with a hand
@@ -147,8 +151,8 @@ Windows, tick "Add python.exe to PATH" in the installer.
 **2. Get the code**, with git:
 
 ```
-git clone https://github.com/AhmadKais/tower-defense-rl.git
-cd tower-defense-rl
+git clone https://github.com/mais-masri/Tower-Defense-Project.git
+cd Tower-Defense-Project
 ```
 
 or without git: on the GitHub page click *Code → Download ZIP*, unzip it and open a
@@ -585,7 +589,7 @@ loses there: a weighted sum of features cannot express "build a corridor".
 
 A fixed map with fixed waves is the same game every time, so a perfect score here means
 the agent found **one** perfect build and repeats it: memorizing, not adapting. That is
-why the next results change the map (result 2) and the enemies (results 6 to 9) in
+why the next results change the map (result 2) and the enemies (results 6 to 8) in
 every game.
 
 ![open map](results/open_map.png)
@@ -730,8 +734,8 @@ trained on 30,000 games:
 | **planner on it, 10 moves** | **99% ± 1** (100 / 99 / 98) | **99% ± 1** (100 / 100 / 98) | all 3 seeds | **all 3 seeds** |
 
 It loses 5 of 600 games on random maps. We changed only the length of the training, and tested
-this planner once on each set of maps. This is our best agent. It is still only for the fixed
-waves: we did not train PPO longer in hard mode (result 6).
+this planner once on each set of maps. This is our best agent for the fixed waves. Result 8 tests
+it in hard mode and trains PPO longer there.
 
 This is control by Monte-Carlo simulation (lecture 8): a learned policy suggests moves,
 and simulations with the real rules check them. It only works because we have a
@@ -763,7 +767,7 @@ so the agent cannot learn one build by heart. 100 test games, 3 seeds:
 
 | agent | open map wins | open map score | random maps wins | random maps score |
 |---|---|---|---|---|
-| greedy | **17%** | **93** | **14%** | **91** |
+| greedy | **17%** | **94** | **14%** | **91** |
 | DQN (3,000 games, open) | 10% ± 8 (8 / 19 / 3) | 80 | – | – |
 | PPO (3,000 games, open) | 2% ± 3 (0 / 0 / 6) | 27 | – | – |
 | PPO (10,000 games, random maps) | 2% ± 1 | 38 | 5% ± 2 (3 / 6 / 5) | 46 |
@@ -826,14 +830,14 @@ Three changes, all tested on the same 100 random maps with random waves as in re
 |---|---|---|---|
 | greedy | 14% | 17% | 9% |
 | best agent of result 6 (planner, PPO 10,000 games in hard mode) | 10% ± 5 | 9% ± 5 | – |
-| PPO from zero, 100,000 games in hard mode | 18% ± 2 (15 / 21 / 18) | 49% | 1% |
-| planner on it, 4 futures | 31% ± 4 (26 / 35 / 32) | 54% | 15% |
-| PPO from fixed waves, no hard mode training | 23% ± 2 (26 / 20 / 23) | 45% | 16% |
-| planner on it, 10 moves | 37% ± 2 (39 / 37 / 34) | 48% | 62% |
+| PPO from zero, 100,000 games in hard mode | 18% ± 3 (15 / 21 / 18) | 49% | 1% |
+| planner on it, 4 futures | 31% ± 5 (26 / 35 / 32) | 54% | 15% |
+| PPO from fixed waves, no hard mode training | 23% ± 3 (26 / 20 / 23) | 45% | 16% |
+| planner on it, 10 moves | 37% ± 3 (39 / 37 / 34) | 48% | 62% |
 | planner on it, 10 moves, 4 futures | 44% ± 1 (45 / 45 / 43) | 56% | **76%** |
-| **PPO fine-tuned in hard mode** | **31% ± 3** (34 / 32 / 26) | 57% | 30% |
-| planner on it, 10 moves | 40% ± 4 (44 / 41 / 35) | 57% | 56% |
-| **planner on it, 10 moves, 4 futures** | **45% ± 5** (45 / 52 / 39) | **60%** | 65% |
+| **PPO fine-tuned in hard mode** | **31% ± 4** (34 / 32 / 26) | 57% | 30% |
+| planner on it, 10 moves | 40% ± 5 (44 / 41 / 35) | 57% | 56% |
+| **planner on it, 10 moves, 4 futures** | **45% ± 7** (45 / 52 / 39) | **60%** | 65% |
 
 A game of the best agent against greedy is at the top of this page, case 3
 (`results/hard_planner.gif` and `results/hard_greedy.gif`, made with
@@ -881,15 +885,15 @@ python evaluate.py --agent planner --model models/experiments/ppo_random_waves_f
 
 ### Human experiment
 
-To put the agents' scores in context, we asked 13 people to play the same game. Every player played the open map with the same fixed waves used to test the agents, through the mouse interface of the game (human_play.py). Each game was saved automatically to results/human_scores.csv, and the chart below was made from this file with human_vs_agents.py. Players could play more than once. We therefore report two numbers for every person: the score of the first game, which shows how well a person plays without practice, and the score of the best game, which shows what practice gives.
+To put the agents' scores in context, we asked 13 people to play the same game. Every player played the open map with the same fixed waves used to test the agents, through the mouse interface of the game (human_play.py). The game saves every result to results/human_scores.csv, and human_vs_agents.py draws the chart below from such a file. The file with the players' games is not in this repository, so the numbers of this section cannot be recomputed from it. Players could play more than once. We therefore report two numbers for every person: the score of the first game, which shows how well a person plays without practice, and the score of the best game, which shows what practice gives.
 
 In the first game, the mean score of the players was 33 (median 35), against 51 for the greedy rule, 82 for approximate Q-learning, 94 for PPO and 108 for DQN (means of three seeds on the open map). Only one of the 13 players (79) beat greedy in the first game. In the best game, the mean rises to 47, and three players beat greedy (79, 85 and 105). Players got better quickly with practice: one player improved from 6 to 85 in six games.
 
-There were 27 games in total and one win, with a score of 105 (the maximum is 118). The win came in the player's sixth game, so it is not typical for a first-time player. The planner on top of PPO reaches 118 on this map.
+There were 27 games in total and one win, with a score of 105 (the maximum is 118). The win came in the player's sixth game, and this player is a member of our team, so it is not typical for a first-time player. The planner on top of PPO reaches 118 on this map.
 
 We conclude that the trained agents play clearly better than a person who sees the game for the first time, and that a person who practices can come close to the best agents but, in our data, did not match them.
 
-Limitations. The experiment is small: 13 people, one map, fixed waves. We did not record whether a player used the hints of the coach agent.
+Limitations. The experiment is small: 13 people (at least one of them from our team), one map, fixed waves. We did not record whether a player used the hints of the coach agent.
 
 ![people against the agents on the open map](results/human_vs_agents.png)
 
@@ -1006,6 +1010,8 @@ every part (MDPs, BFS, Q-learning, DQN, PPO, planning) with the course lecture i
 comes from, and links each idea to the lines of code that do it.
 
 ## Team
+
+Mais Masri, Ahmad Kais and Raghad Arrabi.
 
 | member | part |
 |---|---|

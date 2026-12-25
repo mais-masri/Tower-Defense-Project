@@ -100,21 +100,17 @@ def main():
         row = len(agents) + j
         ax.axhspan(row - 0.5, row + 0.5, color="#f3efe6", zorder=0)
         placed = []
-        for name, (won, score) in sorted(people.items(), key=lambda p: p[1][1]):
+        # no names on the chart, the players stay anonymous
+        for won, score in sorted(people.values(), key=lambda p: p[1]):
             level = sum(1 for x in placed if abs(x - score) < 5)
             placed.append(score)
             y = row + (level - 1) * 0.2 if level < 3 else row + 0.4
             if won:
                 ax.scatter([score], [y], color="#2e8b57", marker="*", s=330, zorder=4, edgecolor="white")
-                ax.annotate(f"{name}: WON ({score:.0f})", (score, y), textcoords="offset points",
+                ax.annotate(f"WON ({score:.0f})", (score, y), textcoords="offset points",
                             xytext=(0, -22), ha="center", fontsize=10, color="#2e8b57", fontweight="bold")
             else:
                 ax.scatter([score], [y], color="#c0392b", zorder=3, s=55)
-                if score > greedy_score:
-                    left = sum(1 for x in placed[:-1] if x > greedy_score) % 2 == 0
-                    ax.annotate(name, (score, y), textcoords="offset points",
-                                xytext=(-3 if left else 3, 9), ha="right" if left else "left",
-                                fontsize=9, color="#333333")
         mean = sum(p[1] for p in people.values()) / len(people)
         ax.plot([mean, mean], [row - 0.4, row + 0.4], color="black", linewidth=2, zorder=5)
 
