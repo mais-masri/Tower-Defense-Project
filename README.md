@@ -1,7 +1,5 @@
 # Learning to Defend: Reinforcement Learning for Wall and Tower Placement
 
-**Mais Masri, Ahmad Kais, Raghad Arrabi**
-
 Final project, Introduction to Reinforcement Learning, University of Haifa. Lecturer: Prof. Teddy Lazebnik.
 
 A tower defense game written from scratch, where agents learn **where to build** walls
@@ -885,7 +883,7 @@ python evaluate.py --agent planner --model models/experiments/ppo_random_waves_f
 
 ### Human experiment
 
-To put the agents' scores in context, we asked 13 people to play the same game. Every player played the open map with the same fixed waves used to test the agents, through the mouse interface of the game (human_play.py). The game saves every result to results/human_scores.csv, and human_vs_agents.py draws the chart below from such a file. The file with the players' games is not in this repository, so the numbers of this section cannot be recomputed from it. Players could play more than once. We therefore report two numbers for every person: the score of the first game, which shows how well a person plays without practice, and the score of the best game, which shows what practice gives.
+To put the agents' scores in context, we asked 13 people to play the same game. Every player played the open map with the same fixed waves used to test the agents, through the mouse interface of the game (human_play.py). The file with the players' single games is not in this repository, so the numbers of the people cannot be recomputed from it; human_vs_agents.py draws the chart below from their summary and from the agents' test results. Players could play more than once. We therefore report two numbers for every person: the score of the first game, which shows how well a person plays without practice, and the score of the best game, which shows what practice gives.
 
 In the first game, the mean score of the players was 33 (median 35), against 51 for the greedy rule, 82 for approximate Q-learning, 94 for PPO and 108 for DQN (means of three seeds on the open map). Only one of the 13 players (79) beat greedy in the first game. In the best game, the mean rises to 47, and three players beat greedy (79, 85 and 105). Players got better quickly with practice: one player improved from 6 to 85 in six games.
 
@@ -897,7 +895,7 @@ Limitations. The experiment is small: 13 people (at least one of them from our t
 
 ![people against the agents on the open map](results/human_vs_agents.png)
 
-*Scores on the open map. Bars and blue dots: agents (mean and single seeds). Red dots: people who lost, one dot per person. Green star: the one win. Black line: mean of the people.*
+*Score: +1 per enemy killed, −2 per life lost. 118 is a perfect game. People: 27 games. Agents: mean of 3 seeds (greedy has no training).*
 
 ### Conclusions
 
