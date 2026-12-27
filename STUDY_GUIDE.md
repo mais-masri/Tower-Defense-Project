@@ -431,11 +431,10 @@ $\frac{1}{2}\delta^2$, with the target treated as a constant):
 w_i \leftarrow w_i + \alpha \, \delta \, f_i(s, a)
 ```
 
-Done online, one step at a time, this was unstable in our game: steps that follow each
+Done online, one step at a time, this has two problems: steps that follow each
 other are similar, and the target moves with every update. So we use the two ideas of
 DQN (Part 7 explains them): a **replay buffer** (learn from a random batch of old steps)
-and **target weights** (a copy that changes only every 500 steps). The README shows the
-score of each version.
+and **target weights** (a copy that changes only every 500 steps).
 
 ### Theory: the deadly triad
 
@@ -452,11 +451,10 @@ reward 0. Updating only $s$ gives $w \leftarrow w + \alpha (2\gamma - 1) w$. For
 $\gamma > \frac{1}{2}$ the weight grows forever: raising $v(s)$ raises its own target
 twice as much.
 
-Our agent has all three parts. Online it was unstable (4 / 12 / 49 on 3 seeds). The **target
+Our agent has all three parts. The **target
 weights** hold the target still for 500 steps, which breaks that feedback loop (lecture 10).
 The **replay buffer** makes the steps in a batch less similar, but it does *not* remove the
-triad: old data is even more off-policy. The new features fixed a different problem, the
-weak play. DQN has the same three parts, which is why it needs a target network too. PPO is
+triad: old data is even more off-policy. DQN has the same three parts, which is why it needs a target network too. PPO is
 on-policy, so it avoids the third part.
 
 ### Code
@@ -515,11 +513,11 @@ which learn their own features from the raw board.
    weighted sum of features can't express that.
 4. What is the deadly triad, and where is it in our project?
    *Answer:* function approximation + bootstrapping + off-policy learning. Linear
-   Q-learning and DQN have all three. Linear Q-learning was unstable online (4 / 12 / 49);
-   with replay, target weights and better features all 3 seeds reach 82.
-5. Which of our changes attacks the triad?
+   Q-learning and DQN have all three. With replay, target weights and our features, all 3
+   seeds of linear Q-learning reach 82.
+5. Which part of our design attacks the triad?
    *Answer:* mainly the target weights: they stop the target from moving with every update.
-   We added replay at the same time, so we did not measure each one alone.
+   We use replay together with them, so we did not measure each one alone.
 </details>
 
 ---
@@ -880,7 +878,7 @@ simulated per real game with 3 candidates, and more when it tries more moves.
 
 **Information leakage.** A planner must only use what a player could know. With random
 waves, a player sees only the next wave. If the copies use the *real* future waves, the
-planner is cheating, and its results are too good. We had exactly this bug. Now the
+planner is cheating, and its results are too good. So our
 planner keeps the real waves up to the next one and **draws new random waves** for the
 rest.
 
@@ -965,9 +963,9 @@ the look-ahead can only fix so much when the policy it builds on is weak.
    among its first 10, and the simulation finds it (we did not test this explanation on its
    own). It is not better than PPO: the planner uses the real rules of the game and PPO alone
    does not. PPO alone wins 80% with 30,000 games, and 99% with the planner.
-6. What was the leak and how was it fixed?
-   *Answer:* the copies used the real future waves. Now the waves after the next one are
-   drawn again at random, and a test checks it.
+6. How do we make sure the planner does not know the future?
+   *Answer:* in its copies, the waves after the next one are drawn again at random, and a
+   test checks it.
 </details>
 
 ---
