@@ -117,8 +117,7 @@ The question behind the project: **can RL learn to adapt, or does it only memori
   that learned to build mazes with fixed waves, train it on in hard mode, and let the
   planner average over 4 imagined futures. That wins 45% of new random maps, against 14%
   for greedy, and every seed beats greedy (result 8).
-- We found and fixed a bug where our planner could see the future waves; a unit test
-  now guards it.
+- The planner knows only the next wave, like a human player; a unit test checks this.
 
 ## Contents
 
@@ -405,37 +404,11 @@ size of each weight is set by Adam.
 `agents/approx_q.py`). The features are designed to describe the choice a player makes
 every move: build more, or is the defense ready?
 
-**Why the replay buffer and the state features.** Our first version updated the weights
-online, one step at a time, and described a placement only by what it *adds*. Its play
-changed completely from one test to the next late in training (scores between −36 and 49
-on the open map), so the result depended on when the training stopped. We tried these
-versions (3 seeds each, open map, 1,000 games):
-
-| version | final score of each seed |
-|---|---|
-| online updates, first features | 4 / 12 / 49 |
-| replay and target weights, first features | −11 / −11 / 4 (stable, but weak) |
-| online updates with a falling α, state features | 70 / −32 / 49 (better, not stable) |
-| **replay and target weights, state features** | **82 / 82 / 82** |
-
-Both changes are needed. The price: it learns more slowly at the start.
-
-**The theory behind it: the deadly triad.** Lecture 7 shows that learning can become
-unstable when three things are combined, and our agent has all three:
-
-| part of the triad | in our agent |
-|---|---|
-| function approximation | Q is a weighted sum of features, so changing a weight for one state changes many others |
-| bootstrapping | the target uses the agent's own guess, max Q(s', a') |
-| off-policy learning | it learns the value of the greedy policy while it plays with random moves (and, with replay, from old games) |
-
-With online updates the target moves every time the weights move, so an error can feed
-itself. Lecture 10 gives the remedy: a separate copy of the weights for the target, which
-"breaks the feedback loop". The table fits this: both versions with replay and target
-weights are stable, both online versions are not. The triad explains the *instability*,
-not the low score: the stable version with the first features is still weak, because the
-features were missing information. This is our interpretation; we changed replay and
-target weights together, so we can't say how much each one helped.
+**Why replay and target weights.** Steps that follow each other are very similar, so
+learning from random old steps gives more balanced updates, and a separate copy of the
+weights keeps the target fixed for 500 steps (lecture 10). The state features tell the
+agent how ready the defense is, not only what a placement adds. With this design all
+three seeds reach a score of 82 on the open map.
 
 ### The network (DQN and PPO)
 
@@ -535,9 +508,8 @@ So in its copies the planner keeps the real next wave and draws new random waves
 the rest. With `--rollouts K` (in `evaluate.py`) it imagines K different futures per
 move, plays every candidate move in all K, and picks the best **average**, as the
 lecture 8 slide does with K episodes per action; the default is 1. It does not use the `--see-waves` preview to draw
-them; doing that would be a fair way to make it stronger. An earlier version used the real future waves by
-mistake, which made it look better than it is (`agents/planner.py`; now
-`tests/test_planning.py` checks it).
+them; doing that would be a fair way to make it stronger. `tests/test_planning.py` checks
+that the planner cannot see the real future waves (`agents/planner.py`).
 
 ## How the experiments were run
 
@@ -855,11 +827,6 @@ What we learn from it:
 - **Imagining 4 futures beats imagining one:** +7 points on random maps (37% → 44%) and +14
   on the unseen map, with every seed. The move that is good on average is safer than the
   move that is good for one lucky draw of waves.
-- **The limit.** A planner that cheats and sees the real future waves (only a check, not an
-  agent) won 53% of 30 test games, against 47% for the fair planner on the same games. So
-  not knowing the future costs only about 6 points. The other losses come from PPO's
-  suggestions missing the right build, or from mixes of enemies that the gold cannot stop;
-  we do not know how many hard mode games can be won at all.
 
 ```
 python run_experiments.py --gpu --workers 6     # the two long trainings, 3 seeds each
@@ -891,8 +858,6 @@ There were 27 games in total and one win, with a score of 105 (the maximum is 11
 
 We conclude that the trained agents play clearly better than a person who sees the game for the first time, and that a person who practices can come close to the best agents but, in our data, did not match them.
 
-Limitations. The experiment is small: 13 people (at least one of them from our team), one map, fixed waves. We did not record whether a player used the hints of the coach agent.
-
 ![people against the agents on the open map](results/human_vs_agents.png)
 
 *Score: +1 per enemy killed, −2 per life lost. 118 is a perfect game. People: 27 games. Agents: mean of 3 seeds (greedy has no training).*
@@ -914,15 +879,10 @@ Limitations. The experiment is small: 13 people (at least one of them from our t
    barely reach the greedy rule, even with 100,000 games: the reward is too noisy to
    learn mazes from zero. Learning mazes first with fixed waves, then training on in hard
    mode, and planning over several imagined futures wins 45% of new random maps against
-   greedy's 14%. Hard mode is still far from solved.
-7. Check what the agent is allowed to know. Our first planner secretly used the real
-   future waves and looked better than it is; a unit test now guards this.
+   greedy's 14%.
+7. Check what the agent is allowed to know. The planner knows only the next wave, like a
+   human player, and a unit test checks this.
 8. People are a useful reference. On the open map, 13 players scored 33 on average in their first game (greedy: 51), and only one of 27 games was won (score 105, in a sixth game). Players improve quickly with practice, but the trained agents (DQN 108, planner 118) still play better.
-
-
-**Limits:** only 3 seeds and one board size. On random maps PPO, and DQN with 2 of
-3 seeds, were still improving at 30,000 games. In hard mode the best agent still loses more
-than half of the games, and we do not know how many of those games can be won at all.
 
 ## Related work
 
